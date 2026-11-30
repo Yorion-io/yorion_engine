@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spring Cluster Selection</title>
+  <link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+  <style>
+    /* Skin: matched to the SPAN inception deck (Calibri, Office blue header band).
+       paper #ffffff (slide is white) · ink #222a35 · muted #44546a · accent #2f5597 */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #ffffff;
+      --color-ink:    #222a35;
+      --color-muted:  #44546a;
+      --color-accent: #2f5597;
+      --font-sans:    Calibri, 'Carlito', system-ui, sans-serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      padding: 2rem 1rem;
+    }
+    .frame { max-width: 1120px; margin: 0 auto; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500;
+      letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 { font-family: var(--font-sans); font-weight: 400; font-size: 1.75rem; margin-bottom: 1rem; }
+    svg { width: 100%; min-width: 1120px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Process · SPAN field survey</p>
+    <h1>Selection of spring clusters</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1120 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="spring-cluster-selection-title spring-cluster-selection-desc">
+        <title id="spring-cluster-selection-title">Selection of spring clusters</title>
+        <desc id="spring-cluster-selection-desc">245 surveyed springs are screened on four bio-physical criteria, buffered at 350 m into clusters of two or more springs, checked against enumerator-delineated clusters, leaving 9 clusters with 42 springs.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#44546a"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2f5597"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#ffffff"/>
+
+        <!-- Stage group brackets -->
+        <g font-family="Calibri, 'Carlito', sans-serif" font-size="14" font-weight="700" fill="#44546a" text-anchor="middle">
+          <text x="330" y="56">STAGE 1 · SCREENING</text>
+          <text x="686" y="56">STAGE 2 · CLUSTERING</text>
+        </g>
+        <g fill="none" stroke="#9aa6b8" stroke-width="1">
+          <path d="M208 76 V68 H452 V76"/>
+          <path d="M496 76 V68 H876 V76"/>
+        </g>
+
+        <!-- Arrows first, so cards sit on top -->
+        <g fill="none" stroke-width="1.2">
+          <line x1="168" y1="268" x2="204" y2="268" stroke="#44546a" marker-end="url(#arrow)"/>
+          <line x1="456" y1="268" x2="492" y2="268" stroke="#44546a" marker-end="url(#arrow)"/>
+          <line x1="668" y1="268" x2="704" y2="268" stroke="#44546a" marker-end="url(#arrow)"/>
+          <line x1="880" y1="268" x2="916" y2="268" stroke="#2f5597" marker-end="url(#arrow-accent)"/>
+        </g>
+
+        <!-- 0 · Input: surveyed springs -->
+        <rect x="40" y="84" width="124" height="368" rx="6" fill="#ffffff"/>
+        <rect x="40" y="84" width="124" height="368" rx="6" fill="rgba(68,84,106,0.07)" stroke="#8796ab" stroke-width="1"/>
+        <g font-family="'Geist Mono', monospace" font-size="8" font-weight="500" letter-spacing="0.14em" fill="#44546a">
+          <text x="56" y="112">SURVEYED</text>
+        </g>
+        <g font-family="Calibri, 'Carlito', sans-serif" fill="#222a35">
+          <text x="56" y="164" font-size="40" font-weight="700">245</text>
+          <text x="56" y="192" font-size="16" font-weight="700">springs</text>
+          <text x="56" y="212" font-size="16" font-weight="700">mapped</text>
+        </g>
+        <line x1="56" y1="236" x2="148" y2="236" stroke="#c9d2de" stroke-width="1"/>
+        <g font-family="Calibri, 'Carlito', sans-serif" font-size="12" fill="#44546a">
+          <text x="56" y="264">Kamalamai</text>
+          <text x="148" y="264" text-anchor="end" font-weight="700" fill="#222a35">172</text>
+          <text x="56" y="288">Sunkoshi</text>
+          <text x="148" y="288" text-anchor="end" font-weight="700" fill="#222a35">73</text>
+        </g>
+
+        <!-- 1 · Stage 1: screening criteria -->
+        <rect x="208" y="84" width="244" height="368" rx="6" fill="#ffffff" stroke="#8796ab" stroke-width="1"/>
+        <g font-family="'Geist Mono', monospace" font-size="8" font-weight="500" letter-spacing="0.14em" fill="#44546a">
+          <text x="224" y="112">PRELIMINARY CRITERIA</text>
+        </g>
+        <text x="224" y="136" font-family="Calibri, 'Carlito', sans-serif" font-size="16" font-weight="700" fill="#222a35">Screen each spring</text>
+        <g stroke="#e1e6ee" stroke-width="1">
+          <line x1="224" y1="156" x2="436" y2="156"/>
+          <line x1="224" y1="228" x2="436" y2="228"/>
+          <line x1="224" y1="300" x2="436" y2="300"/>
+          <line x1="224" y1="372" x2="436" y2="372"/>
+        </g>
+        <g font-family="'Geist Mono', monospace" font-size="12" font-weight="500" fill="#2f5597">
+          <text x="224" y="184">1</text>
+          <text x="224" y="256">2</text>
+          <text x="224" y="328">3</text>
+          <text x="224" y="400">4</text>
+        </g>
+        <g font-family="Calibri, 'Carlito', sans-serif" font-size="16" font-weight="700" fill="#222a35">
+          <text x="244" y="184">Accessibility</text>
+          <text x="244" y="256">Nature of flow</text>
+          <text x="244" y="328">Discharge trend</text>
+          <text x="244" y="400">Spring users</text>
+        </g>
+        <g font-family="Calibri, 'Carlito', sans-serif" font-size="12" fill="#44546a">
+          <text x="244" y="204">Easy · Moderate</text>
+          <text x="244" y="276">Perennial · Seasonal</text>
+          <text x="244" y="292">Intermittent</text>
+          <text x="244" y="348">Increasing · Decreasing</text>
+          <text x="244" y="364">No change · No idea</text>
+          <text x="244" y="420">Number of households</text>
+        </g>
+
+        <!-- 2 · Priority 1: buffer and cluster -->
+        <rect x="496" y="84" width="168" height="368" rx="6" fill="#ffffff" stroke="#8796ab" stroke-width="1"/>
+        <g font-family="'Geist Mono', monospace" font-size="8" font-weight="500" letter-spacing="0.14em" fill="#44546a">
+          <text x="512" y="112">PRIORITY 1</text>
+        </g>
+        <text x="512" y="136" font-family="Calibri, 'Carlito', sans-serif" font-size="16" font-weight="700" fill="#222a35">Buffer &amp; cluster</text>
+        <!-- glyph: 350 m buffer holding two springs -->
+        <circle cx="580" cy="200" r="40" fill="rgba(47,85,151,0.06)" stroke="#44546a" stroke-width="1" stroke-dasharray="4,3"/>
+        <line x1="580" y1="200" x2="620" y2="200" stroke="#44546a" stroke-width="1"/>
+        <circle cx="580" cy="200" r="4" fill="#222a35"/>
+        <circle cx="568" cy="180" r="4" fill="#222a35"/>
+        <circle cx="560" cy="216" r="4" fill="#222a35"/>
+        <text x="600" y="216" text-anchor="middle" font-family="'Geist Mono', monospace" font-size="8" font-weight="500" fill="#222a35">350 m</text>
+        <g font-family="Calibri, 'Carlito', sans-serif" font-size="12" fill="#44546a">
+          <text x="512" y="276" font-weight="700" fill="#222a35">Buffer zone</text>
+          <text x="512" y="294">350 m around each</text>
+          <text x="512" y="310">selected spring</text>
+          <text x="512" y="340" font-weight="700" fill="#222a35">Valid cluster</text>
+          <text x="512" y="358">2 or more springs</text>
+          <text x="512" y="374">inside one buffer</text>
+        </g>
+
+        <!-- 3 · Priority 2: overlap with enumerator clusters -->
+        <rect x="708" y="84" width="168" height="368" rx="6" fill="#ffffff" stroke="#8796ab" stroke-width="1"/>
+        <g font-family="'Geist Mono', monospace" font-size="8" font-weight="500" letter-spacing="0.14em" fill="#44546a">
+          <text x="724" y="112">PRIORITY 2</text>
+        </g>
+        <text x="724" y="136" font-family="Calibri, 'Carlito', sans-serif" font-size="16" font-weight="700" fill="#222a35">Overlap check</text>
+        <!-- glyph: enumerator polygon overlapping a Priority-1 buffer -->
+        <path d="M752 196 L776 168 L816 176 L824 212 L796 232 L760 224 Z" fill="rgba(191,144,0,0.12)" stroke="#a07800" stroke-width="1" stroke-dasharray="4,3"/>
+        <circle cx="824" cy="204" r="32" fill="rgba(47,85,151,0.06)" stroke="#44546a" stroke-width="1"/>
+        <circle cx="812" cy="200" r="4" fill="#222a35"/>
+        <circle cx="828" cy="212" r="4" fill="#222a35"/>
+        <g font-family="Calibri, 'Carlito', sans-serif" font-size="12" fill="#44546a">
+          <text x="724" y="276" font-weight="700" fill="#222a35">Field clusters</text>
+          <text x="724" y="294">Delineated by</text>
+          <text x="724" y="310">enumerators</text>
+          <text x="724" y="340" font-weight="700" fill="#222a35">Kept only if</text>
+          <text x="724" y="358">they overlap a</text>
+          <text x="724" y="374">Priority-1 cluster</text>
+        </g>
+
+        <!-- 4 · Result (focal) -->
+        <rect x="920" y="84" width="160" height="368" rx="6" fill="#ffffff"/>
+        <rect x="920" y="84" width="160" height="368" rx="6" fill="#e8f0fa" stroke="#2f5597" stroke-width="1.2"/>
+        <g font-family="'Geist Mono', monospace" font-size="8" font-weight="500" letter-spacing="0.14em" fill="#2f5597">
+          <text x="936" y="112">SELECTED</text>
+        </g>
+        <g font-family="Calibri, 'Carlito', sans-serif">
+          <text x="936" y="164" font-size="40" font-weight="700" fill="#2f5597">9</text>
+          <text x="964" y="164" font-size="16" font-weight="700" fill="#222a35">clusters</text>
+          <text x="936" y="324" font-size="40" font-weight="700" fill="#2f5597">42</text>
+          <text x="984" y="324" font-size="16" font-weight="700" fill="#222a35">springs</text>
+        </g>
+        <g font-family="Calibri, 'Carlito', sans-serif" font-size="12" fill="#44546a">
+          <text x="936" y="192">Kamalamai</text>
+          <text x="1064" y="192" text-anchor="end" font-weight="700" fill="#222a35">5</text>
+          <text x="936" y="212">Sunkoshi</text>
+          <text x="1064" y="212" text-anchor="end" font-weight="700" fill="#222a35">4</text>
+          <text x="936" y="352">Kamalamai</text>
+          <text x="1064" y="352" text-anchor="end" font-weight="700" fill="#222a35">29</text>
+          <text x="936" y="372">Sunkoshi</text>
+          <text x="1064" y="372" text-anchor="end" font-weight="700" fill="#222a35">13</text>
+        </g>
+        <line x1="936" y1="260" x2="1064" y2="260" stroke="#b7c9e6" stroke-width="1"/>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
