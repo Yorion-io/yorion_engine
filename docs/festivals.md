@@ -1,6 +1,6 @@
 # Nepal Festival BS-RRULE Reference
 
-BS-RRULE strings for Nepal's 53 major festivals. Every rule is validated against the official Nepali Panchanga almanac for BS 2079–2083 (208 tests in `festival_ground_truth`).
+BS-RRULE strings for Nepal's 53 major festivals. Every rule is validated against the official Nepali Panchanga almanac for BS 2079–2083 (209 tests in `festival_ground_truth`).
 
 All rules use `X-SKIPADHIK=TRUE` and `X-TAKE=FIRST` unless noted. Dates are calculated at Kathmandu sunrise.
 
@@ -74,7 +74,7 @@ All rules use `X-SKIPADHIK=TRUE` and `X-TAKE=FIRST` unless noted. Dates are calc
 
 > Note: Bijaya Dashami uses `BYMONTH=6,7` (Ashwin + Kartik) because Shukla Dashami occasionally falls in early Kartik. `X-TAKE=FIRST` ensures exactly one instance per year.
 >
-> Note: Maha Nawami has no instance in some years (BS 2080, 2081) when the tithi is shorter than one day and merges with Ashtami.
+> Note: Maha Ashtami (BS 2080) and Maha Nawami (BS 2081) have no instance in some years when the tithi is shorter than one day and is skipped.
 
 ---
 
@@ -132,7 +132,7 @@ All rules use `X-SKIPADHIK=TRUE` and `X-TAKE=FIRST` unless noted. Dates are calc
 | Mahabir Jayanti | Shukla 13 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLATRAYODASHI;X-PAKSHA=SHUKLA;BYMONTH=12;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
 | Hanuman Jayanti | Purnima | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=PURNIMA;BYMONTH=12;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
 
-> Note: Chaite Dashami has no instance in some years when the tithi falls outside the year boundary. Ghode Jatra similarly has no instance in BS 2083.
+> Note: Ram Navami has no instance in BS 2083, where the published almanac skips Shukla Navami in Chaitra.
 
 ---
 
@@ -146,10 +146,10 @@ All rules above are backed by the `festival_ground_truth` test suite. Verified A
 | Akshaya Tritiya | 2022-05-03 | 2023-04-23 | — | 2025-04-30 | 2026-04-20 |
 | Sithinakha | 2022-06-05 | 2023-05-25 | 2024-05-14 | 2025-06-01 | 2026-05-22 |
 | Nirjala Ekadashi | 2022-06-10 | 2023-05-31 | 2024-05-19 | 2025-06-06 | 2026-05-27 |
-| Ganga Dashahara | 2022-06-09 | 2023-05-30 | 2024-05-18 | 2025-06-05 | 2026-05-25 |
+| Ganga Dashahara | 2022-06-09 | 2023-05-30 | 2024-05-18 | 2025-06-05 | 2026-05-26 |
 | Guru Purnima | 2022-07-13 | 2023-07-03 | 2024-06-22 | 2025-07-10 | 2026-06-29 |
 | Hari Shayani Ekadashi | 2022-07-10 | 2023-06-29 | 2024-06-17 | 2025-07-06 | 2026-06-25 |
-| Nag Panchami | 2022-08-02 | 2023-07-23 | 2024-08-09 | 2025-07-29 | 2026-07-18 |
+| Nag Panchami | 2022-08-02 | 2023-07-23 | 2024-08-09 | 2025-07-29 | 2026-07-19 |
 | Janai Purnima | 2022-08-12 | 2023-08-01 | 2024-07-21 | 2025-08-09 | 2026-07-29 |
 | Ghanta Karna | 2022-07-27 | 2023-08-15 | 2024-08-03 | 2025-07-23 | 2026-08-11 |
 | Kushe Aunsi | 2022-07-28 | 2023-07-17 | 2024-08-04 | 2025-07-24 | 2026-08-12 |
@@ -162,8 +162,8 @@ All rules above are backed by the `festival_ground_truth` test suite. Verified A
 | Indra Jatra | 2022-09-07 | 2023-08-28 | 2024-09-15 | 2025-09-04 | 2026-08-24 |
 | Ghatasthapana | 2022-09-26 | 2023-10-15 | 2024-10-03 | 2025-09-22 | 2026-10-11 |
 | Phulpati | 2022-10-02 | 2023-09-22 | 2024-10-10 | 2025-09-29 | 2026-09-18 |
-| Maha Ashtami | 2022-10-03 | 2023-09-23 | 2024-10-11 | 2025-09-30 | 2026-09-19 |
-| Maha Nawami | 2022-10-04 | — | — | 2025-10-01 | 2026-09-20 |
+| Maha Ashtami | 2022-10-03 | — | 2024-10-11 | 2025-09-30 | 2026-09-19 |
+| Maha Nawami | 2022-10-04 | 2023-09-23 | — | 2025-10-01 | 2026-09-20 |
 | Bijaya Dashami | 2022-10-05 | 2023-09-24 | 2024-10-12 | 2025-10-02 | 2026-09-21 |
 | Kojagrat Purnima | 2022-10-09 | 2023-09-29 | 2024-09-18 | 2025-10-07 | 2026-09-26 |
 | Kaag Tihar | 2022-10-23 | 2023-11-11 | 2024-10-30 | 2025-10-19 | 2026-11-07 |
@@ -178,11 +178,11 @@ All rules above are backed by the `festival_ground_truth` test suite. Verified A
 | Vivah Panchami | 2022-11-28 | 2023-11-18 | 2024-12-06 | 2025-11-25 | 2026-12-14 |
 | Basant Panchami | 2023-01-26 | 2024-01-16 | 2025-02-03 | 2026-01-23 | 2027-02-11 |
 | Magh Purnima | 2023-02-05 | 2024-01-25 | 2025-02-12 | 2026-02-01 | 2027-01-22 |
-| Maha Shivaratri | 2023-02-19 | 2024-02-23 | 2025-02-27 | 2026-02-16 | 2027-03-07 |
+| Maha Shivaratri | 2023-02-19 | 2024-03-09 | 2025-02-27 | 2026-02-16 | 2027-03-07 |
 | Holi | 2023-03-07 | 2024-02-24 | — | 2026-03-03 | — |
-| Ghode Jatra | 2023-03-21 | 2024-04-08 | 2025-03-29 | 2026-03-19 | — |
-| Ram Navami | 2023-03-30 | 2024-03-18 | 2025-04-06 | 2026-03-27 | 2027-03-17 |
-| Chaite Dashami | 2023-03-31 | 2024-03-19 | 2025-04-07 | 2026-03-28 | — |
+| Ghode Jatra | 2023-03-21 | 2024-04-08 | 2025-03-29 | 2026-03-19 | 2027-04-06 |
+| Ram Navami | 2023-03-30 | 2024-03-18 | 2025-04-06 | 2026-03-27 | — |
+| Chaite Dashami | 2023-03-31 | 2024-03-19 | 2025-04-07 | 2026-03-28 | 2027-03-17 |
 | Mahabir Jayanti | 2023-04-04 | 2024-03-22 | 2025-04-10 | 2026-03-31 | 2027-03-20 |
 | Hanuman Jayanti | 2023-04-06 | 2024-03-25 | 2025-03-14 | 2026-04-02 | 2027-03-22 |
 

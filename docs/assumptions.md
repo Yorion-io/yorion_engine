@@ -178,7 +178,7 @@ The astronomical tithi calculation (§2.2–2.5) disagrees with published Pancha
 
 ### 6.2 Source
 
-Overrides are loaded from `data/tithi_exceptions.csv` at compile time. The CSV has eight columns — `BS Date, AD Date, HP Tithi, HP Paksha, HP Tithi Day, Generated Tithi, Generated Paksha, Generated Tithi Day` — capturing both the published-almanac (HP) value and the engine's astronomical (Generated) value for each diverging date. The build script reads the `AD Date` and `HP Tithi` columns and generates a static Rust array `TITHI_OVERRIDES: [((i32, u8, u8), Tithi); N]` mapping the Gregorian date to the almanac tithi.
+Overrides are loaded from `data/tithi_exceptions.csv` at compile time. The CSV has eight columns — `BS Date, AD Date, Published Tithi, Published Paksha, Published Tithi Day, Generated Tithi, Generated Paksha, Generated Tithi Day` — capturing both the published-almanac value and the engine's astronomical (Generated) value for each diverging date. The build script reads the `AD Date` and `Published Tithi` columns and generates a static Rust array `TITHI_OVERRIDES: [((i32, u8, u8), Tithi); N]` mapping the Gregorian date to the almanac tithi.
 
 As of the current data set there are **176 override entries**, covering dates where the engine's astronomical output differs from the official Nepali Panchanga.
 

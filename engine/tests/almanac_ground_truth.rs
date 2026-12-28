@@ -22,7 +22,8 @@
 
 use yorion_engine::core_api::CalendarEngine;
 use yorion_engine::domain::bs_date::BsDate;
-use yorion_engine::domain::tithi::Tithi;
+use yorion_engine::domain::tithi::{Location, Tithi};
+use yorion_engine::services::astronomical::AstronomicalService;
 use chrono::NaiveDate;
 
 /// The almanac years treated as actual/trusted data
@@ -142,6 +143,55 @@ fn engine_matches_almanac() {
         conversion_mismatches.is_empty() && tithi_mismatches.is_empty(),
         "engine diverges from almanac: {conv} conversion + {tit} tithi mismatch(es) over {rows_checked} rows (see report above)"
     );
+}
+
+/// The published tithi index per day, as read on 2026-12-28:
+/// 0-13 in either paksha, 14 Purnima, 15 Amavasya.
+const PUBLISHED_TITHIS_CSV: &str = include_str!("data/calendar/published_tithi_2079-2083.csv");
+
+fn published_index(tithi: Tithi) -> u8 {
+    match tithi {
+        Tithi::Amavasya => 15,
+        _ => tithi.day_in_paksha() - 1,
+    }
+}
+
+/// The published index does not name the paksha, so a day in the wrong one is
+/// only caught by its distance from the calculation.
+#[test]
+fn every_day_matches_published_tithi_and_stays_within_one_of_the_calculation() {
+    let engine = CalendarEngine::new();
+    let calculation = AstronomicalService::new();
+    let mut published = PUBLISHED_TITHIS_CSV.lines().skip(1);
+    let mut problems: Vec<String> = Vec::new();
+
+    let mut date = engine.bs_to_gregorian(BsDate::new(2079, 1, 1).unwrap()).unwrap();
+    let end = engine.bs_to_gregorian(BsDate::new(2084, 1, 1).unwrap()).unwrap();
+    while date < end {
+        let bs = engine.gregorian_to_bs(date).unwrap().format();
+        let (published_bs, index) = published
+            .next()
+            .and_then(|line| line.split_once(','))
+            .unwrap_or_else(|| panic!("no published tithi for {bs}"));
+        assert_eq!(published_bs, bs);
+
+        let tithi = engine.get_tithi(date).unwrap();
+        if published_index(tithi).to_string() != index {
+            problems.push(format!("{bs}: engine {tithi:?}, published index {index}"));
+        }
+
+        let calculated = calculation
+            .calculate_tithi_for_date(date, &Location::kathmandu())
+            .unwrap();
+        let gap = tithi.index_1_to_30().abs_diff(calculated.index_1_to_30());
+        if gap.min(30 - gap) > 1 {
+            problems.push(format!("{bs}: engine {tithi:?}, calculation {calculated:?}"));
+        }
+        date = date.succ_opt().unwrap();
+    }
+
+    assert_eq!(published.next(), None);
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
 
 // ── Guards for TITHI_VERIFIED_THROUGH_BS ────────────────────────────────────

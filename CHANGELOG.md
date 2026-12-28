@@ -20,6 +20,8 @@ All notable changes to `yorion_engine` are documented here.
 - Unbounded recurrence expansion now returns `BsCalendarError::InstanceLimitExceeded` at the 10,000-occurrence safety cap instead of silently truncating.
 
 ### Fixed
+- Tithis now match the published Nepali calendar on every day of BS 2079–2083: 34 days of 2083 and 16 of 2079–2081 were a day off, and 42 days of 2080–2082 were in the wrong paksha.
+- BS 2083 holidays follow the list published as of December 2026, and the days called only "Public Holiday" have their names.
 - Corrected BS month lengths for years 2000, 2062, 2085, 2086, 2087, 2089, 2090 against the authoritative reference (some broke date round-trips at year boundaries).
 - `BsDate` now derives `Hash`.
 
