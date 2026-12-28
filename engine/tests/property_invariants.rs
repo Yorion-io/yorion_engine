@@ -40,7 +40,7 @@ fn test_roundtrip_bs_to_ad_to_bs() {
 /// This is a deterministic full-range check (no proptest) so a single bad
 /// year is reported precisely. It is the test that the BS 2085/2086/2089 and
 /// 2090 data corrections (verified against the `nepali-datetime` reference
-/// table and Hamro Patro) were made to satisfy.
+/// table and published calendars) were made to satisfy.
 #[test]
 fn month_lengths_match_anchor_gaps() {
     let engine = CalendarEngine::new();

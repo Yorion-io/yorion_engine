@@ -77,7 +77,7 @@ Conversion is a fixed, validated table out to BS 2100. Tithi values are astronom
 
 There is exactly one recurring maintenance task: when a new official patro is published, add its reference almanac, regenerate the overrides, and bump `TITHI_VERIFIED_THROUGH_BS`. Full runbook in CONTRIBUTING.md. I am calling this out up front so it is a known quantity, not a surprise.
 
-Calendar data is derived from the [`nepali-datetime`](https://github.com/opensource-nepal/nepali_datetime) reference table and spot-checked against Hamro Patro. Every year's month lengths are checked against its anchor gap at both build time and test time.
+Calendar data is derived from the [`nepali-datetime`](https://github.com/opensource-nepal/nepali_datetime) reference table and spot-checked against published Nepali calendars. Every year's month lengths are checked against its anchor gap at both build time and test time.
 
 ---
 

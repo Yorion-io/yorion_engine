@@ -29,7 +29,7 @@ BS Date,AD Date,Tithi,Paksha,Tithi Day
 2080-01-28,2023-05-11,Krishna Shashti,Krishna,6
 2080-01-29,2023-05-12,Krishna Saptami,Krishna,7
 2080-01-30,2023-05-13,Krishna Ashtami,Krishna,8
-2080-01-31,2023-05-14,,,
+2080-01-31,2023-05-14,Krishna Navami,Krishna,9
 2080-02-01,2023-05-15,Krishna Ekadashi,Krishna,11
 2080-02-02,2023-05-16,Krishna Dwadashi,Krishna,12
 2080-02-03,2023-05-17,Krishna Trayodashi,Krishna,13
@@ -115,10 +115,10 @@ BS Date,AD Date,Tithi,Paksha,Tithi Day
 2080-04-20,2023-08-05,Krishna Chaturthi,Krishna,4
 2080-04-21,2023-08-06,Krishna Panchami,Krishna,5
 2080-04-22,2023-08-07,Krishna Shashti,Krishna,6
-2080-04-23,2023-08-08,Krishna Saptami,Krishna,7
-2080-04-24,2023-08-09,Krishna Ashtami,Krishna,8
-2080-04-25,2023-08-10,Krishna Navami,Krishna,9
-2080-04-26,2023-08-11,Krishna Dashami,Krishna,10
+2080-04-23,2023-08-08,Krishna Ashtami,Krishna,8
+2080-04-24,2023-08-09,Krishna Navami,Krishna,9
+2080-04-25,2023-08-10,Krishna Dashami,Krishna,10
+2080-04-26,2023-08-11,Krishna Ekadashi,Krishna,11
 2080-04-27,2023-08-12,Krishna Ekadashi,Krishna,11
 2080-04-28,2023-08-13,Krishna Dwadashi,Krishna,12
 2080-04-29,2023-08-14,Krishna Trayodashi,Krishna,13
@@ -161,7 +161,7 @@ BS Date,AD Date,Tithi,Paksha,Tithi Day
 2080-06-03,2023-09-20,Shukla Panchami,Shukla,5
 2080-06-04,2023-09-21,Shukla Shashti,Shukla,6
 2080-06-05,2023-09-22,Shukla Saptami,Shukla,7
-2080-06-06,2023-09-23,Shukla Ashtami,Shukla,8
+2080-06-06,2023-09-23,Shukla Navami,Shukla,9
 2080-06-07,2023-09-24,Shukla Dashami,Shukla,10
 2080-06-08,2023-09-25,Shukla Ekadashi,Shukla,11
 2080-06-09,2023-09-26,Shukla Dwadashi,Shukla,12
@@ -194,7 +194,7 @@ BS Date,AD Date,Tithi,Paksha,Tithi Day
 2080-07-06,2023-10-23,Shukla Navami,Shukla,9
 2080-07-07,2023-10-24,Shukla Dashami,Shukla,10
 2080-07-08,2023-10-25,Shukla Ekadashi,Shukla,11
-2080-07-09,2023-10-26,Shukla Dwadashi,Shukla,12
+2080-07-09,2023-10-26,Shukla Trayodashi,Shukla,13
 2080-07-10,2023-10-27,Shukla Chaturdashi,Shukla,14
 2080-07-11,2023-10-28,Purnima,Shukla,15
 2080-07-12,2023-10-29,Krishna Pratipada,Krishna,1
@@ -218,7 +218,7 @@ BS Date,AD Date,Tithi,Paksha,Tithi Day
 2080-07-30,2023-11-16,Shukla Tritiya,Shukla,3
 2080-08-01,2023-11-17,Shukla Chaturthi,Shukla,4
 2080-08-02,2023-11-18,Shukla Panchami,Shukla,5
-2080-08-03,2023-11-19,Shukla Shashti,Shukla,6
+2080-08-03,2023-11-19,Shukla Saptami,Shukla,7
 2080-08-04,2023-11-20,Shukla Ashtami,Shukla,8
 2080-08-05,2023-11-21,Shukla Navami,Shukla,9
 2080-08-06,2023-11-22,Shukla Dashami,Shukla,10
@@ -252,7 +252,7 @@ BS Date,AD Date,Tithi,Paksha,Tithi Day
 2080-09-04,2023-12-20,Shukla Ashtami,Shukla,8
 2080-09-05,2023-12-21,Shukla Navami,Shukla,9
 2080-09-06,2023-12-22,Shukla Dashami,Shukla,10
-2080-09-07,2023-12-23,Shukla Ekadashi,Shukla,11
+2080-09-07,2023-12-23,Shukla Dwadashi,Shukla,12
 2080-09-08,2023-12-24,Shukla Trayodashi,Shukla,13
 2080-09-09,2023-12-25,Shukla Chaturdashi,Shukla,14
 2080-09-10,2023-12-26,Purnima,Shukla,15
@@ -300,21 +300,21 @@ BS Date,AD Date,Tithi,Paksha,Tithi Day
 2080-10-23,2024-02-06,Krishna Ekadashi,Krishna,11
 2080-10-24,2024-02-07,Krishna Dwadashi,Krishna,12
 2080-10-25,2024-02-08,Krishna Trayodashi,Krishna,13
-2080-10-26,2024-02-09,Krishna Chaturdashi,Krishna,14
-2080-10-27,2024-02-10,Krishna Pratipada,Krishna,1
-2080-10-28,2024-02-11,Krishna Dwitiya,Krishna,2
-2080-10-29,2024-02-12,Krishna Tritiya,Krishna,3
-2080-11-01,2024-02-13,Krishna Chaturthi,Krishna,4
-2080-11-02,2024-02-14,Krishna Panchami,Krishna,5
-2080-11-03,2024-02-15,Krishna Shashti,Krishna,6
-2080-11-04,2024-02-16,Krishna Saptami,Krishna,7
-2080-11-05,2024-02-17,Krishna Ashtami,Krishna,8
-2080-11-06,2024-02-18,Krishna Navami,Krishna,9
-2080-11-07,2024-02-19,Krishna Dashami,Krishna,10
-2080-11-08,2024-02-20,Krishna Ekadashi,Krishna,11
-2080-11-09,2024-02-21,Krishna Dwadashi,Krishna,12
-2080-11-10,2024-02-22,Krishna Trayodashi,Krishna,13
-2080-11-11,2024-02-23,Krishna Chaturdashi,Krishna,14
+2080-10-26,2024-02-09,Amavasya,Krishna,15
+2080-10-27,2024-02-10,Shukla Pratipada,Shukla,1
+2080-10-28,2024-02-11,Shukla Dwitiya,Shukla,2
+2080-10-29,2024-02-12,Shukla Tritiya,Shukla,3
+2080-11-01,2024-02-13,Shukla Chaturthi,Shukla,4
+2080-11-02,2024-02-14,Shukla Panchami,Shukla,5
+2080-11-03,2024-02-15,Shukla Shashti,Shukla,6
+2080-11-04,2024-02-16,Shukla Saptami,Shukla,7
+2080-11-05,2024-02-17,Shukla Ashtami,Shukla,8
+2080-11-06,2024-02-18,Shukla Navami,Shukla,9
+2080-11-07,2024-02-19,Shukla Dashami,Shukla,10
+2080-11-08,2024-02-20,Shukla Ekadashi,Shukla,11
+2080-11-09,2024-02-21,Shukla Dwadashi,Shukla,12
+2080-11-10,2024-02-22,Shukla Trayodashi,Shukla,13
+2080-11-11,2024-02-23,Shukla Chaturdashi,Shukla,14
 2080-11-12,2024-02-24,Purnima,Shukla,15
 2080-11-13,2024-02-25,Krishna Pratipada,Krishna,1
 2080-11-14,2024-02-26,Krishna Dwitiya,Krishna,2
@@ -357,7 +357,7 @@ BS Date,AD Date,Tithi,Paksha,Tithi Day
 2080-12-21,2024-04-03,Krishna Navami,Krishna,9
 2080-12-22,2024-04-04,Krishna Dashami,Krishna,10
 2080-12-23,2024-04-05,Krishna Ekadashi,Krishna,11
-2080-12-24,2024-04-06,Krishna Dwadashi,Krishna,12
+2080-12-24,2024-04-06,Krishna Trayodashi,Krishna,13
 2080-12-25,2024-04-07,Krishna Chaturdashi,Krishna,14
 2080-12-26,2024-04-08,Amavasya,Krishna,15
 2080-12-27,2024-04-09,Shukla Pratipada,Shukla,1

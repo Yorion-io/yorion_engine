@@ -1,17 +1,17 @@
-//! Date-conversion ground-truth validation against Hamro Patro.
+//! Date-conversion ground-truth validation against the published calendar.
 //!
 //! Covers the 5-year window BS 2081–2085 (today is BS 2083): the past two
-//! years, the current year, and the next two years. For every day Hamro Patro
+//! years, the current year, and the next two years. For every day it
 //! lists, this asserts the engine converts **both directions** correctly:
 //!
-//!   1. BS → AD : engine.bs_to_gregorian(bs) == the AD date HP lists.
-//!   2. AD → BS : engine.gregorian_to_bs(ad) == the BS date HP lists.
+//!   1. BS → AD : engine.bs_to_gregorian(bs) == the published AD date.
+//!   2. AD → BS : engine.gregorian_to_bs(ad) == the published BS date.
 //!
 //! The reference rows are embedded locally under tests/data/conversion/. For
-//! BS 2081–2083 they are the date columns of the Hamro Patro almanac CSVs; for
-//! BS 2084–2085 (which HP publishes with no tithi) they are dates-only files
-//! scraped live from hamropatro.com and verified internally consistent (no AD
-//! gaps, contiguous BS days). See tools/tools/scrapers/scrape_dates_v2.js.
+//! BS 2081–2083 they are the date columns of the almanac CSVs; for
+//! BS 2084–2085 (published with no tithi) they are dates-only files
+//! read from the published calendar and verified internally consistent (no AD
+//! gaps, contiguous BS days).
 //!
 //! Policy: EXACT match, zero tolerance. Any mismatch is a hard conversion bug.
 //!
@@ -21,7 +21,7 @@ use chrono::NaiveDate;
 use yorion_engine::core_api::CalendarEngine;
 use yorion_engine::domain::bs_date::BsDate;
 
-/// Hamro-Patro-sourced BS↔AD date tables for the 5-year window, embedded at
+/// Published BS↔AD date tables for the 5-year window, embedded at
 /// compile time. A moved data dir fails compilation loudly — intended.
 const YEARS: &[(u16, &str)] = &[
     (2081, include_str!("data/conversion/dates_2081.csv")),
@@ -53,7 +53,7 @@ fn parse_row(line: &str) -> Option<(BsDate, NaiveDate)> {
 }
 
 #[test]
-fn engine_conversion_matches_hamro_patro() {
+fn engine_conversion_matches_published_calendar() {
     let engine = CalendarEngine::new();
 
     let mut rows_checked = 0usize;
@@ -75,7 +75,7 @@ fn engine_conversion_matches_hamro_patro() {
                 .unwrap_or_else(|e| panic!("bs_to_gregorian failed for {bs} ({year}): {e}"));
             if engine_ad != ad {
                 bs_to_ad_mismatches.push(format!(
-                    "BS {bs} : engine AD {engine_ad} != HP AD {ad}"
+                    "BS {bs} : engine AD {engine_ad} != published AD {ad}"
                 ));
             }
 
@@ -85,7 +85,7 @@ fn engine_conversion_matches_hamro_patro() {
                 .unwrap_or_else(|e| panic!("gregorian_to_bs failed for AD {ad} ({year}): {e}"));
             if engine_bs != bs {
                 ad_to_bs_mismatches.push(format!(
-                    "AD {ad} : engine BS {engine_bs} != HP BS {bs}"
+                    "AD {ad} : engine BS {engine_bs} != published BS {bs}"
                 ));
             }
         }
@@ -118,6 +118,6 @@ fn engine_conversion_matches_hamro_patro() {
 
     assert!(
         bs_to_ad_mismatches.is_empty() && ad_to_bs_mismatches.is_empty(),
-        "engine diverges from Hamro Patro: {b2a} BS->AD + {a2b} AD->BS mismatch(es) over {rows_checked} rows"
+        "engine diverges from the published calendar: {b2a} BS->AD + {a2b} AD->BS mismatch(es) over {rows_checked} rows"
     );
 }

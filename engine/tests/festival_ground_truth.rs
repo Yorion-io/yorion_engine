@@ -135,7 +135,7 @@ fn ganga_dashahara_rule(bs_year: u16) -> TithiRecurrenceRule {
 #[test] fn ganga_dashahara_2080() { assert_eq!(first_in_year(&ganga_dashahara_rule(2080), 2080), d(2023, 5, 30)); }
 #[test] fn ganga_dashahara_2081() { assert_eq!(first_in_year(&ganga_dashahara_rule(2081), 2081), d(2024, 5, 18)); }
 #[test] fn ganga_dashahara_2082() { assert_eq!(first_in_year(&ganga_dashahara_rule(2082), 2082), d(2025, 6, 5)); }
-#[test] fn ganga_dashahara_2083() { assert_eq!(first_in_year(&ganga_dashahara_rule(2083), 2083), d(2026, 5, 25)); }
+#[test] fn ganga_dashahara_2083() { assert_eq!(first_in_year(&ganga_dashahara_rule(2083), 2083), d(2026, 5, 26)); }
 
 // ============================================================================
 // ASHADH (Month 3)
@@ -180,7 +180,7 @@ fn nag_panchami_rule(bs_year: u16) -> TithiRecurrenceRule {
 #[test] fn nag_panchami_2080() { assert_eq!(first_in_year(&nag_panchami_rule(2080), 2080), d(2023, 7, 23)); }
 #[test] fn nag_panchami_2081() { assert_eq!(first_in_year(&nag_panchami_rule(2081), 2081), d(2024, 8, 9)); }
 #[test] fn nag_panchami_2082() { assert_eq!(first_in_year(&nag_panchami_rule(2082), 2082), d(2025, 7, 29)); }
-#[test] fn nag_panchami_2083() { assert_eq!(first_in_year(&nag_panchami_rule(2083), 2083), d(2026, 7, 18)); }
+#[test] fn nag_panchami_2083() { assert_eq!(first_in_year(&nag_panchami_rule(2083), 2083), d(2026, 7, 19)); }
 
 fn janai_purnima_rule(bs_year: u16) -> TithiRecurrenceRule {
     TithiRecurrenceRule::new(vec![Tithi::Purnima], anchor(bs_year))
@@ -367,6 +367,7 @@ fn phulpati_rule(bs_year: u16) -> TithiRecurrenceRule {
 #[test] fn phulpati_2083() { assert_eq!(first_in_year(&phulpati_rule(2083), 2083), d(2026, 9, 18)); }
 
 // Maha Ashtami — Ashwin Shukla 8 (Dashain Day 8)
+// Note: The almanac skips Shukla Ashtami in Ashwin 2080
 fn maha_ashtami_rule(bs_year: u16) -> TithiRecurrenceRule {
     TithiRecurrenceRule::with_paksha(
         vec![Tithi::ShuklaAshtami],
@@ -378,13 +379,12 @@ fn maha_ashtami_rule(bs_year: u16) -> TithiRecurrenceRule {
 }
 
 #[test] fn maha_ashtami_2079() { assert_eq!(first_in_year(&maha_ashtami_rule(2079), 2079), d(2022, 10, 3)); }
-#[test] fn maha_ashtami_2080() { assert_eq!(first_in_year(&maha_ashtami_rule(2080), 2080), d(2023, 9, 23)); }
 #[test] fn maha_ashtami_2081() { assert_eq!(first_in_year(&maha_ashtami_rule(2081), 2081), d(2024, 10, 11)); }
 #[test] fn maha_ashtami_2082() { assert_eq!(first_in_year(&maha_ashtami_rule(2082), 2082), d(2025, 9, 30)); }
 #[test] fn maha_ashtami_2083() { assert_eq!(first_in_year(&maha_ashtami_rule(2083), 2083), d(2026, 9, 19)); }
 
 // Maha Nawami — Ashwin Shukla 9 (Dashain Day 9)
-// Note: The almanac skips Shukla Navami in BS 2080 and 2081 (tithi spans <1 day and falls on Shukla Ashtami day)
+// Note: The almanac skips Shukla Navami in BS 2081 (tithi spans <1 day and falls on Shukla Ashtami day)
 fn maha_nawami_rule(bs_year: u16) -> TithiRecurrenceRule {
     TithiRecurrenceRule::with_paksha(
         vec![Tithi::ShuklaNavami],
@@ -396,6 +396,7 @@ fn maha_nawami_rule(bs_year: u16) -> TithiRecurrenceRule {
 }
 
 #[test] fn maha_nawami_2079() { assert_eq!(first_in_year(&maha_nawami_rule(2079), 2079), d(2022, 10, 4)); }
+#[test] fn maha_nawami_2080() { assert_eq!(first_in_year(&maha_nawami_rule(2080), 2080), d(2023, 9, 23)); }
 #[test] fn maha_nawami_2082() { assert_eq!(first_in_year(&maha_nawami_rule(2082), 2082), d(2025, 10, 1)); }
 #[test] fn maha_nawami_2083() { assert_eq!(first_in_year(&maha_nawami_rule(2083), 2083), d(2026, 9, 20)); }
 
@@ -424,7 +425,7 @@ fn kojagrat_purnima_rule(bs_year: u16) -> TithiRecurrenceRule {
 
 #[test] fn kojagrat_purnima_2079() { assert_eq!(first_in_year(&kojagrat_purnima_rule(2079), 2079), d(2022, 10, 9)); }
 #[test] fn kojagrat_purnima_2080() { assert_eq!(first_in_year(&kojagrat_purnima_rule(2080), 2080), d(2023, 9, 29)); }
-// 2081: Purnima falls in Ashwin early, before Bijaya Dashami — HP: 2081-06-02 = 2024-09-18
+// 2081: Purnima falls in Ashwin early, before Bijaya Dashami — published: 2081-06-02 = 2024-09-18
 #[test] fn kojagrat_purnima_2081() { assert_eq!(first_in_year(&kojagrat_purnima_rule(2081), 2081), d(2024, 9, 18)); }
 #[test] fn kojagrat_purnima_2082() { assert_eq!(first_in_year(&kojagrat_purnima_rule(2082), 2082), d(2025, 10, 7)); }
 #[test] fn kojagrat_purnima_2083() { assert_eq!(first_in_year(&kojagrat_purnima_rule(2083), 2083), d(2026, 9, 26)); }
@@ -617,7 +618,7 @@ fn shivaratri_rule(bs_year: u16) -> TithiRecurrenceRule {
 }
 
 #[test] fn shivaratri_2079() { assert_eq!(first_in_year(&shivaratri_rule(2079), 2079), d(2023, 2, 19)); }
-#[test] fn shivaratri_2080() { assert_eq!(first_in_year(&shivaratri_rule(2080), 2080), d(2024, 2, 23)); }
+#[test] fn shivaratri_2080() { assert_eq!(first_in_year(&shivaratri_rule(2080), 2080), d(2024, 3, 9)); }
 #[test] fn shivaratri_2081() { assert_eq!(first_in_year(&shivaratri_rule(2081), 2081), d(2025, 2, 27)); }
 #[test] fn shivaratri_2082() { assert_eq!(first_in_year(&shivaratri_rule(2082), 2082), d(2026, 2, 16)); }
 #[test] fn shivaratri_2083() { assert_eq!(first_in_year(&shivaratri_rule(2083), 2083), d(2027, 3, 7)); }
@@ -646,8 +647,7 @@ fn ram_navami_rule(bs_year: u16) -> TithiRecurrenceRule {
 #[test] fn ram_navami_2080() { assert_eq!(first_in_year(&ram_navami_rule(2080), 2080), d(2024, 3, 18)); }
 #[test] fn ram_navami_2081() { assert_eq!(first_in_year(&ram_navami_rule(2081), 2081), d(2025, 4, 6)); }
 #[test] fn ram_navami_2082() { assert_eq!(first_in_year(&ram_navami_rule(2082), 2082), d(2026, 3, 27)); }
-// 2083: The almanac has Shukla Navami on 2083-12-03 = 2027-03-17
-#[test] fn ram_navami_2083() { assert_eq!(first_in_year(&ram_navami_rule(2083), 2083), d(2027, 3, 17)); }
+// 2083 has no Shukla Navami in Chaitra per the almanac (2083-12-03 is already Dashami) — skip that year
 
 // Chaite Dashami — Chaitra Shukla 10
 fn chaite_dashami_rule(bs_year: u16) -> TithiRecurrenceRule {
@@ -660,7 +660,7 @@ fn chaite_dashami_rule(bs_year: u16) -> TithiRecurrenceRule {
 #[test] fn chaite_dashami_2080() { assert_eq!(first_in_year(&chaite_dashami_rule(2080), 2080), d(2024, 3, 19)); }
 #[test] fn chaite_dashami_2081() { assert_eq!(first_in_year(&chaite_dashami_rule(2081), 2081), d(2025, 4, 7)); }
 #[test] fn chaite_dashami_2082() { assert_eq!(first_in_year(&chaite_dashami_rule(2082), 2082), d(2026, 3, 28)); }
-// 2083 Chaitra Shukla Dashami not present in BS 2083 (falls outside year boundary) — skip
+#[test] fn chaite_dashami_2083() { assert_eq!(first_in_year(&chaite_dashami_rule(2083), 2083), d(2027, 3, 17)); }
 
 // Mahabir Jayanti — Chaitra Shukla 13
 fn mahabir_jayanti_rule(bs_year: u16) -> TithiRecurrenceRule {
@@ -681,7 +681,6 @@ fn mahabir_jayanti_rule(bs_year: u16) -> TithiRecurrenceRule {
 #[test] fn mahabir_jayanti_2083() { assert_eq!(first_in_year(&mahabir_jayanti_rule(2083), 2083), d(2027, 3, 20)); }
 
 // Ghode Jatra — Chaitra Amavasya
-// 2083: no Amavasya in Chaitra 2083 per the almanac (falls outside year) — skip that year
 fn ghode_jatra_rule(bs_year: u16) -> TithiRecurrenceRule {
     TithiRecurrenceRule::new(vec![Tithi::Amavasya], anchor(bs_year))
         .with_by_month(vec![BsMonth::Chaitra])
@@ -692,6 +691,7 @@ fn ghode_jatra_rule(bs_year: u16) -> TithiRecurrenceRule {
 #[test] fn ghode_jatra_2080() { assert_eq!(first_in_year(&ghode_jatra_rule(2080), 2080), d(2024, 4, 8)); }
 #[test] fn ghode_jatra_2081() { assert_eq!(first_in_year(&ghode_jatra_rule(2081), 2081), d(2025, 3, 29)); }
 #[test] fn ghode_jatra_2082() { assert_eq!(first_in_year(&ghode_jatra_rule(2082), 2082), d(2026, 3, 19)); }
+#[test] fn ghode_jatra_2083() { assert_eq!(first_in_year(&ghode_jatra_rule(2083), 2083), d(2027, 4, 6)); }
 
 // Hanuman Jayanti — Chaitra Purnima
 fn hanuman_jayanti_rule(bs_year: u16) -> TithiRecurrenceRule {

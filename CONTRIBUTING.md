@@ -34,7 +34,7 @@ cargo bench
 
 `engine/data/bs_calendar_data.json` — Bikram Sambat anchor + month-length table for **BS 1975–2100** (126 years). Generated from the [`opensource-nepal/nepali_datetime`](https://github.com/opensource-nepal/nepali_datetime) reference table; do not edit by hand. Each year's 12 month lengths must sum to the gap between its 1-Baisakh anchor and the next year's anchor — `build.rs` warns and `month_lengths_match_anchor_gaps` (in `tests/property_invariants.rs`) fails if they don't.
 
-`engine/data/tithi_exceptions.csv` — almanac-derived tithi overrides (currently 176 rows, AD 2022-04 → 2026-03, ≈ BS 2079–2082). Each row records a date where the engine's astronomical tithi disagrees with the published almanac, forcing the almanac value. Regenerate with:
+`engine/data/tithi_exceptions.csv` — almanac-derived tithi overrides (currently 176 rows, AD 2022-04 → 2027-04, BS 2079–2083). Each row records a date where the engine's astronomical tithi disagrees with the published almanac, forcing the almanac value. Regenerate with:
 
 ```bash
 cargo run --example gen_tithi_exceptions
