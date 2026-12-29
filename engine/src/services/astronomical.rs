@@ -23,9 +23,44 @@ const AYANAMSA_RATE_DEG_PER_DAY: f64 = 50.2888 / 3600.0 / 365.25;
 /// iterative searches (new-moon finder, tithi transition finder).
 const MEAN_ELONGATION_RATE: f64 = 12.19;
 
+/// How close, in degrees of elongation, a search must land on its target
+/// (under a hundredth of a second of time).
+const ELONGATION_TOLERANCE_DEG: f64 = 1e-6;
+
+const MAX_ELONGATION_SEARCH_STEPS: usize = 50;
+
 /// Normalize an angle in degrees to the range [0, 360).
 fn normalize_degrees(deg: f64) -> f64 {
     deg.rem_euclid(360.0)
+}
+
+/// Normalize an angle in degrees to the range (-180, 180].
+fn signed_degrees(deg: f64) -> f64 {
+    let wrapped = normalize_degrees(deg);
+    if wrapped > 180.0 {
+        wrapped - 360.0
+    } else {
+        wrapped
+    }
+}
+
+/// The span between two consecutive new moons (amavasyas).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Lunation {
+    pub start_jd: f64,
+    pub end_jd: f64,
+    /// Sidereal sign of the sun at the starting new moon, which names the month.
+    pub start_sign: ZodiacSign,
+    /// The same at the ending one, which names the month that follows.
+    pub end_sign: ZodiacSign,
+    /// No sankranti falls inside: the sun is in the same sign at both new moons.
+    pub is_adhik: bool,
+}
+
+impl Lunation {
+    pub fn contains(&self, jd: f64) -> bool {
+        self.start_jd <= jd && jd < self.end_jd
+    }
 }
 
 /// Convert a Julian Day to a UTC datetime (exact, via the Unix epoch).
@@ -219,51 +254,48 @@ impl AstronomicalService {
         self.get_daily_astro_info(sunrise_dt, location)
     }
 
-    /// Find the JD of the next Amavasya (new moon) starting from jd
-    pub fn find_next_amavasya(&self, mut jd: f64) -> Result<f64> {
-        let mut iterations = 0;
-        loop {
-            let (sun_long, moon_long) = self.calculate_longitudes_from_jd(jd);
-            let diff = normalize_degrees(moon_long - sun_long);
-
-            if !(0.001..=359.999).contains(&diff) {
-                return Ok(jd);
-            }
-
-            let days_to_go = (360.0 - diff) / MEAN_ELONGATION_RATE;
-            jd += days_to_go.clamp(0.0001, 1.0);
-
-            iterations += 1;
-            if iterations > 2000 {
-                return Err(BsCalendarError::AstronomicalError(
-                    "Amavasya (next) search timed out".to_string(),
-                ));
-            }
-        }
+    /// Moon-sun elongation in degrees, in [0, 360): zero at the new moon.
+    fn elongation(&self, jd: f64) -> f64 {
+        let (sun_long, moon_long) = self.calculate_longitudes_from_jd(jd);
+        normalize_degrees(moon_long - sun_long)
     }
 
-    /// Find the JD of the previous Amavasya (new moon) starting from jd
-    pub fn find_prev_amavasya(&self, mut jd: f64) -> Result<f64> {
-        let mut iterations = 0;
-        loop {
-            let (sun_long, moon_long) = self.calculate_longitudes_from_jd(jd);
-            let diff = normalize_degrees(moon_long - sun_long);
-
-            if !(0.001..=359.999).contains(&diff) {
+    /// Move `jd` onto the instant the elongation equals `target` degrees.
+    ///
+    /// `jd` must start within half a turn of that instant. The true elongation
+    /// rate stays within a fifth of the mean, so each step leaves at most a
+    /// fifth of the previous error.
+    fn refine_elongation_crossing(&self, mut jd: f64, target: f64) -> Result<f64> {
+        for _ in 0..MAX_ELONGATION_SEARCH_STEPS {
+            let remaining = signed_degrees(target - self.elongation(jd));
+            if remaining.abs() < ELONGATION_TOLERANCE_DEG {
                 return Ok(jd);
             }
-
-            // Go backwards (moon moves ~12.19 deg/day relative to sun)
-            let days_back = diff / MEAN_ELONGATION_RATE;
-            jd -= days_back.clamp(0.0001, 1.0);
-
-            iterations += 1;
-            if iterations > 2000 {
-                return Err(BsCalendarError::AstronomicalError(
-                    "Amavasya (prev) search timed out".to_string(),
-                ));
-            }
+            jd += remaining / MEAN_ELONGATION_RATE;
         }
+        Err(BsCalendarError::AstronomicalError(
+            "Elongation search did not converge".to_string(),
+        ))
+    }
+
+    /// Find the JD of the first Amavasya (new moon) at or after `jd`.
+    pub fn find_next_amavasya(&self, jd: f64) -> Result<f64> {
+        let elongation = self.elongation(jd);
+        if signed_degrees(elongation).abs() < ELONGATION_TOLERANCE_DEG {
+            return Ok(jd);
+        }
+        let days_ahead = (360.0 - elongation) / MEAN_ELONGATION_RATE;
+        self.refine_elongation_crossing(jd + days_ahead, 0.0)
+    }
+
+    /// Find the JD of the last Amavasya (new moon) at or before `jd`.
+    pub fn find_prev_amavasya(&self, jd: f64) -> Result<f64> {
+        let elongation = self.elongation(jd);
+        if signed_degrees(elongation).abs() < ELONGATION_TOLERANCE_DEG {
+            return Ok(jd);
+        }
+        let days_back = elongation / MEAN_ELONGATION_RATE;
+        self.refine_elongation_crossing(jd - days_back, 0.0)
     }
 
     /// Find the UTC instant at which the tithi active at `from` ends — i.e.
@@ -273,56 +305,46 @@ impl AstronomicalService {
     /// boundary of the current tithi. The start of the current tithi is the
     /// end of the previous one.
     pub fn find_tithi_end(&self, from: DateTime<Utc>) -> Result<DateTime<Utc>> {
-        let mut jd = self.get_julian_day(from);
-        let (sun_long, moon_long) = self.calculate_longitudes_from_jd(jd);
-        let start_diff = normalize_degrees(moon_long - sun_long);
+        let start_jd = self.get_julian_day(from);
+        let start_elongation = self.elongation(start_jd);
         // Next 12° boundary strictly ahead of the current elongation.
-        let boundary = ((start_diff / 12.0).floor() + 1.0) * 12.0;
+        let boundary = ((start_elongation / 12.0).floor() + 1.0) * 12.0;
+        let days_ahead = (boundary - start_elongation) / MEAN_ELONGATION_RATE;
 
-        let mut iterations = 0;
-        loop {
-            let (sun_long, moon_long) = self.calculate_longitudes_from_jd(jd);
-            let diff = normalize_degrees(moon_long - sun_long);
-            // Degrees still to travel to reach the boundary (mod 360 handles
-            // the boundary at 360° → 0° wrap).
-            let remaining = normalize_degrees(boundary - diff);
+        jd_to_datetime(self.refine_elongation_crossing(start_jd + days_ahead, boundary)?)
+    }
 
-            // Converged on the boundary, or just crossed it (remaining wraps
-            // toward 360 after a crossing). The crossing case bounds the
-            // error by the last step, which shrinks as the boundary nears.
-            if remaining < 0.001 || remaining > 180.0 {
-                return jd_to_datetime(jd);
-            }
+    /// The lunation (new moon to new moon) that contains `jd`.
+    pub fn lunation_containing(&self, jd: f64) -> Result<Lunation> {
+        let start_jd = self.find_prev_amavasya(jd)?;
+        let end_jd = self.find_next_amavasya(start_jd + 1.0)?;
+        let start_sign = self.get_sun_zodiac_sign(start_jd);
+        let end_sign = self.get_sun_zodiac_sign(end_jd);
 
-            // Step with the *fastest* lunar elongation rate (~13.0°/day at
-            // perigee, padded to 14) so a step can never overshoot the
-            // boundary by more than the convergence tolerance.
-            let days_to_go = remaining / 14.0;
-            jd += days_to_go.clamp(0.0001, 0.5);
+        Ok(Lunation {
+            start_jd,
+            end_jd,
+            start_sign,
+            end_sign,
+            is_adhik: start_sign == end_sign,
+        })
+    }
 
-            iterations += 1;
-            if iterations > 2000 {
-                return Err(BsCalendarError::AstronomicalError(
-                    "Tithi transition search timed out".to_string(),
-                ));
-            }
-        }
+    /// A moment near the full moon of the lunation that `tithi`, observed at
+    /// `jd`, belongs to.
+    ///
+    /// A published tithi can differ from the computed one by a day, so close to
+    /// a new moon `jd` itself may already lie in the neighbouring lunation. The
+    /// middle of the lunation never does.
+    pub fn mid_lunation_jd(&self, jd: f64, tithi: Tithi) -> f64 {
+        let tithis_to_full_moon = 15.5 - f64::from(tithi.index_1_to_30());
+        jd + tithis_to_full_moon * 12.0 / MEAN_ELONGATION_RATE
     }
 
     /// Check if the lunar month containing the given JD is an Adhik (Extra) month.
     /// A lunar month is Adhik if no solar Sankranti occurs within it.
     pub fn is_adhik_month(&self, jd: f64) -> Result<bool> {
-        let prev_amavasya = self.find_prev_amavasya(jd)?;
-        let next_amavasya = self.find_next_amavasya(jd + 0.1)?;
-
-        // Use a small offset to check the sign the sun was in
-        // leading up to each Amavasya.
-        let sign_at_start = self.get_sun_zodiac_sign(prev_amavasya - 0.01);
-        let sign_at_end = self.get_sun_zodiac_sign(next_amavasya - 0.01);
-
-        // A month is Adhik if the sun is in the same sign at both
-        // the start and end Amavasyas (i.e., no Sankranti occurred).
-        Ok(sign_at_start == sign_at_end)
+        Ok(self.lunation_containing(jd)?.is_adhik)
     }
 
     /// Get the zodiac sign (1-12) the sun is currently in (Nirayana/Sidereal)

@@ -580,3 +580,135 @@ fn test_bs_yearly_no_filter_repeats_anchor_day() {
     assert_eq!(instances[2].year, 2082);
     assert_eq!(instances[3].year, 2083);
 }
+
+// ============================================================================
+// Windowed expansion: a window must return exactly the slice of the series
+// that falls inside it, wherever the window starts or ends
+// ============================================================================
+
+fn date(year: u16, month: u8, day: u8) -> BsDate {
+    BsDate::new(year, month, day).unwrap()
+}
+
+fn last_day_capped_at(anchor_day: u8, year: u16, month: BsMonth) -> u8 {
+    use yorion_engine::ports::CalendarProvider;
+    let month_days = TestCalendarProvider::new().get_month_days(year, month).unwrap();
+    anchor_day.min(month_days)
+}
+
+#[test]
+fn test_bs_count_is_counted_from_the_anchor_not_the_window_start() {
+    let generator = create_generator();
+    let rule = BsRecurrenceRule::new(BsFrequency::Monthly, date(2082, 9, 5)).with_count(5);
+
+    let tail = generator
+        .generate_bs_instances(&rule, date(2082, 12, 1), date(2084, 1, 1))
+        .unwrap();
+    assert_eq!(tail, vec![date(2082, 12, 5), date(2083, 1, 5)]);
+
+    let after_the_series = generator
+        .generate_bs_instances(&rule, date(2083, 2, 1), date(2084, 1, 1))
+        .unwrap();
+    assert!(
+        after_the_series.is_empty(),
+        "COUNT=5 ended on 2083-01-05 but a later window returned {after_the_series:?}"
+    );
+}
+
+#[test]
+fn test_bs_no_occurrence_before_the_anchor() {
+    let generator = create_generator();
+    let rule = BsRecurrenceRule::new(BsFrequency::Monthly, date(2083, 9, 15))
+        .with_by_month_day(vec![5, 15]);
+
+    let instances = generator
+        .generate_bs_instances(&rule, date(2083, 9, 1), date(2083, 10, 20))
+        .unwrap();
+
+    assert_eq!(
+        instances,
+        vec![date(2083, 9, 15), date(2083, 10, 5), date(2083, 10, 15)]
+    );
+}
+
+#[test]
+fn test_bs_occurrence_earlier_in_the_month_than_the_anchor_day_survives_the_window_end() {
+    let generator = create_generator();
+    let rule = BsRecurrenceRule::new(BsFrequency::Monthly, date(2083, 9, 20))
+        .with_by_month_day(vec![5, 20]);
+
+    let instances = generator
+        .generate_bs_instances(&rule, date(2083, 9, 1), date(2083, 11, 10))
+        .unwrap();
+
+    assert_eq!(
+        instances,
+        vec![
+            date(2083, 9, 20),
+            date(2083, 10, 5),
+            date(2083, 10, 20),
+            date(2083, 11, 5)
+        ]
+    );
+}
+
+#[test]
+fn test_bs_weekly_byday_earlier_in_the_week_than_the_anchor_survives_the_window_end() {
+    let generator = create_generator();
+    let wednesday = date(2083, 9, 1);
+    let next_monday = date(2083, 9, 6);
+    let rule = BsRecurrenceRule::new(BsFrequency::Weekly, wednesday).with_by_day(vec![1, 3]);
+
+    let instances = generator
+        .generate_bs_instances(&rule, wednesday, next_monday)
+        .unwrap();
+
+    assert_eq!(instances, vec![wednesday, next_monday]);
+}
+
+#[test]
+fn test_bs_monthly_on_day_32_returns_to_32_after_shorter_months() {
+    let generator = create_generator();
+    let anchor = date(2080, 2, 32);
+    let rule = BsRecurrenceRule::new(BsFrequency::Monthly, anchor);
+
+    let instances = generator
+        .generate_bs_instances(&rule, anchor, date(2081, 2, 32))
+        .unwrap();
+
+    let months = (2..=12).map(|m| (2080, m)).chain([(2081, 1), (2081, 2)]);
+    let expected: Vec<BsDate> = months
+        .map(|(year, month)| {
+            let month = BsMonth::from_u8(month).unwrap();
+            BsDate::new(year, month as u8, last_day_capped_at(32, year, month)).unwrap()
+        })
+        .collect();
+    assert_eq!(instances, expected);
+    assert_eq!(instances[1].day, 31, "Ashadh 2080 has 31 days");
+    assert_eq!(instances[2].day, 32, "Shrawan 2080 has 32 days again");
+    assert_eq!(instances.last().unwrap().day, 32, "Jestha 2081 has 32 days");
+}
+
+#[test]
+fn test_bs_yearly_on_day_32_returns_to_32_after_shorter_years() {
+    let generator = create_generator();
+    let anchor = date(2080, 2, 32);
+    let rule = BsRecurrenceRule::new(BsFrequency::Yearly, anchor).with_count(6);
+
+    let instances = generator
+        .generate_bs_instances(&rule, anchor, date(2086, 1, 1))
+        .unwrap();
+
+    let days: Vec<u8> = instances.iter().map(|d| d.day).collect();
+    let expected: Vec<u8> = (2080..=2085)
+        .map(|year| last_day_capped_at(32, year, BsMonth::Jestha))
+        .collect();
+    assert_eq!(days, expected);
+    assert!(instances.iter().all(|d| d.month == BsMonth::Jestha));
+
+    let first_short_year = expected.iter().position(|&d| d < 32).expect("a 31-day Jestha");
+    assert!(
+        expected[first_short_year..].contains(&32),
+        "the span must include a 32-day Jestha after a 31-day one, or this test checks nothing"
+    );
+}

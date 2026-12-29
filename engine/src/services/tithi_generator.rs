@@ -1,11 +1,29 @@
 use crate::domain::bs_date::{BsDate, BsMonth};
 use crate::domain::event::{CalendarVersion, EventInstance};
 use crate::domain::recurrence::tithi_rules::TithiRecurrenceRule;
-use crate::domain::tithi::Location;
+use crate::domain::tithi::{Location, Paksha};
 use crate::error::Result;
-use crate::services::astronomical::AstronomicalService;
+use crate::services::astronomical::{AstronomicalService, Lunation};
 use crate::services::conversion::ConversionService;
 use std::sync::Arc;
+
+/// The lunar month a paksha of `lunation` belongs to, and whether it is adhik.
+///
+/// Nepal's panchanga names months full moon to full moon: the bright half keeps
+/// the name set by the sun's sign at the new moon, the dark half that follows
+/// takes the next month's name. In an adhik lunation both halves keep the adhik
+/// name. In a kshaya lunation the sun enters two signs, so the next month is not
+/// simply the one after.
+fn lunar_month_of(lunation: &Lunation, paksha: Paksha) -> (BsMonth, bool) {
+    let sign = match paksha {
+        Paksha::Shukla => lunation.start_sign,
+        Paksha::Krishna => lunation.end_sign,
+    };
+    let month = BsMonth::from_u8(sign as u8 + 1)
+        .unwrap_or_else(|_| unreachable!("the twelve signs map onto the twelve months"));
+
+    (month, lunation.is_adhik)
+}
 
 /// Generator for tithi-based event instances
 pub struct TithiInstanceGenerator {
@@ -39,66 +57,44 @@ impl TithiInstanceGenerator {
         rule.validate()?;
 
         let mut instances = Vec::new();
-        let mut count = 0;
 
-        // We start from the anchor date or the start_date, whichever is later
-        let actual_start = if start_date > rule.anchor {
-            start_date
-        } else {
-            rule.anchor
-        };
-        let actual_end = if let Some(until) = rule.until {
-            if until < end_date {
-                until
-            } else {
-                end_date
-            }
-        } else {
-            end_date
-        };
-
-        // If actual_start > actual_end, no instances in range
-        if actual_start > actual_end {
+        let first_wanted = start_date.max(rule.anchor);
+        let last_wanted = rule.until.map_or(end_date, |until| until.min(end_date));
+        if first_wanted > last_wanted {
             return Ok(instances);
         }
 
-        // Create a cache for lunar month information to avoid redundant astronomical searches.
-        // A lunar cycle is ~29.5 days, so we can cache this data for that period.
-        let mut cached_lunar_data: Option<(f64, BsMonth, bool)> = None; // (next_amavasya_jd, name, is_adhik)
+        // COUNT and X-TAKE=FIRST are defined on the whole series, so the days
+        // before the window still have to be walked for the answer not to
+        // depend on where the window starts.
+        let scan_start = if rule.count.is_some() {
+            rule.anchor
+        } else if rule.take_first {
+            rule.anchor.max(BsDate::new(start_date.year, 1, 1)?)
+        } else {
+            first_wanted
+        };
 
-        // X-TAKE=FIRST: track the last BS year for which an instance was emitted.
+        let needs_lunar_month = rule.skip_adhik || rule.by_lunar_month.is_some();
+        let mut lunation: Option<Lunation> = None;
+        let mut count = 0u32;
         let mut take_first_last_year: Option<u16> = None;
+        let mut next_bs = Some(scan_start);
 
-        // Iterate through all days in the BS range
-        let mut current_bs = actual_start;
+        while let Some(current_bs) = next_bs.filter(|date| *date <= last_wanted) {
+            if rule.count.is_some_and(|max_count| count >= max_count) {
+                break;
+            }
+            next_bs = self.next_day(current_bs);
 
-        while current_bs <= actual_end {
-            // 1. Check if count limit reached
-            if let Some(max_count) = rule.count {
-                if count >= max_count {
-                    break;
-                }
+            if rule
+                .by_month
+                .as_ref()
+                .is_some_and(|months| !months.contains(&current_bs.month))
+            {
+                continue;
             }
 
-            // 2. Pre-filter by BS month (CHEAP)
-            // If the solar month doesn't match and we're not filtering by lunar month or adhik, we can skip.
-            // Even if we ARE filtering by lunar month, if solar month doesn't match the final condition will fail.
-            let month_matches = if let Some(ref months) = rule.by_month {
-                months.contains(&current_bs.month)
-            } else {
-                true
-            };
-
-            if !month_matches {
-                if let Some(next_day) = self.next_day(current_bs) {
-                    current_bs = next_day;
-                    continue;
-                } else {
-                    break;
-                }
-            }
-
-            // 3. Tithi Calculation (MODERATE)
             let gregorian = self.conversion_service.bs_to_gregorian(current_bs)?;
             let sunrise_time = self.astronomical_service.get_sunrise(gregorian, &location)?;
 
@@ -113,86 +109,60 @@ impl TithiInstanceGenerator {
             let tithi = self
                 .astronomical_service
                 .calculate_tithi_with_location(sunrise_dt, &location)?;
-            let jd = self.astronomical_service.get_julian_day(sunrise_dt);
+            if !rule.matches_tithi(tithi) {
+                continue;
+            }
 
-            // 4. Lunar Month / Adhik Info (EXPENSIVE - Cached)
-            // Refresh cache if needed (if first run or if we've passed the next Amavasya)
-            if cached_lunar_data
-                .as_ref()
-                .is_none_or(|(ama_jd, _, _)| jd >= *ama_jd)
-            {
-                // Amanta system (used in Nepal): the current lunar month is named after
-                // the solar month that *follows* the previous Amavasya.
-                //
-                // Algorithm:
-                //   1. Find the previous Amavasya (the one that started this lunar month).
-                //   2. Convert to BS → get its solar month.
-                //   3. Lunar month name = that solar month's .next().
-                //
-                // The cache expires at the *next* Amavasya (when the next lunar month begins).
-                let prev_amavasya_jd = self.astronomical_service.find_prev_amavasya(jd)?;
-                let prev_amavasya_dt = crate::services::astronomical::jd_to_datetime(prev_amavasya_jd)?;
-                let prev_amavasya_bs = self
-                    .conversion_service
-                    .gregorian_to_bs(prev_amavasya_dt.date_naive())?;
-                let lunar_month_name = prev_amavasya_bs.month.next();
-
-                // Cache expires when we reach the next Amavasya.
-                let next_amavasya_jd = self.astronomical_service.find_next_amavasya(jd + 1.0)?;
-
-                let is_adhik = if rule.skip_adhik || rule.by_lunar_month.is_some() {
-                    self.astronomical_service.is_adhik_month(jd)?
-                } else {
-                    false
+            if needs_lunar_month {
+                let sunrise_jd = self.astronomical_service.get_julian_day(sunrise_dt);
+                let mid_lunation_jd = self
+                    .astronomical_service
+                    .mid_lunation_jd(sunrise_jd, tithi);
+                let current_lunation = match lunation {
+                    Some(known) if known.contains(mid_lunation_jd) => known,
+                    _ => self
+                        .astronomical_service
+                        .lunation_containing(mid_lunation_jd)?,
                 };
+                lunation = Some(current_lunation);
 
-                cached_lunar_data = Some((next_amavasya_jd, lunar_month_name, is_adhik));
-            }
-
-            let (_, lunar_month_name, is_adhik) = cached_lunar_data.as_ref().unwrap();
-
-            let lunar_month_matches = if let Some(ref lunar_months) = rule.by_lunar_month {
-                lunar_months.contains(lunar_month_name)
-            } else {
-                true
-            };
-
-            let adhik_matches = if rule.skip_adhik { !*is_adhik } else { true };
-
-            if lunar_month_matches && adhik_matches && rule.matches_tithi(tithi) {
-                // X-TAKE=FIRST: within each BS year, keep only the first qualifying hit.
-                if rule.take_first {
-                    if take_first_last_year == Some(current_bs.year) {
-                        if let Some(next_day) = self.next_day(current_bs) {
-                            current_bs = next_day;
-                            continue;
-                        } else {
-                            break;
-                        }
-                    }
-                    take_first_last_year = Some(current_bs.year);
+                let (lunar_month, is_adhik) = lunar_month_of(&current_lunation, tithi.paksha());
+                if rule.skip_adhik && is_adhik {
+                    continue;
                 }
-
-                let instance_id = format!("{}-{}", event_id, current_bs.format());
-                let mut instance = EventInstance::new(
-                    instance_id,
-                    current_bs,
-                    gregorian,
-                    title.to_string(),
-                    version.clone(),
-                );
-                instance.tithi = Some(tithi);
-                instance.parent_event_id = Some(event_id.to_string());
-                instances.push(instance);
-                count += 1;
+                if rule
+                    .by_lunar_month
+                    .as_ref()
+                    .is_some_and(|months| !months.contains(&lunar_month))
+                {
+                    continue;
+                }
             }
 
-            // Increment date
-            if let Some(next_day) = self.next_day(current_bs) {
-                current_bs = next_day;
-            } else {
-                break; // End of calendar data
+            // X-TAKE=FIRST: within each BS year, keep only the first qualifying hit.
+            if rule.take_first {
+                if take_first_last_year == Some(current_bs.year) {
+                    continue;
+                }
+                take_first_last_year = Some(current_bs.year);
             }
+
+            count += 1;
+            if current_bs < start_date {
+                continue;
+            }
+
+            let instance_id = format!("{}-{}", event_id, current_bs.format());
+            let mut instance = EventInstance::new(
+                instance_id,
+                current_bs,
+                gregorian,
+                title.to_string(),
+                version.clone(),
+            );
+            instance.tithi = Some(tithi);
+            instance.parent_event_id = Some(event_id.to_string());
+            instances.push(instance);
         }
 
         Ok(instances)

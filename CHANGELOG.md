@@ -22,6 +22,11 @@ All notable changes to `yorion_engine` are documented here.
 ### Fixed
 - Tithis now match the published Nepali calendar on every day of BS 2079–2083: 34 days of 2083 and 16 of 2079–2081 were a day off, and 42 days of 2080–2082 were in the wrong paksha.
 - BS 2083 holidays follow the list published as of December 2026, and the days called only "Public Holiday" have their names.
+- `X-BYLUNARMONTH` names months as the official panchanga does, full moon to full moon: the dark half of a month comes before its bright half. Adhik months are recognised reliably, checked against every paksha of the official panchanga for BS 2082 and 2083.
+- The new-moon search no longer jumps over a new moon.
+- `COUNT` and `X-TAKE=FIRST` count from `DTSTART` whatever window is asked for, nothing before `DTSTART` is returned, and rules on day 31 or 32 no longer lose dates.
+- A Krishna-qualified tithi name such as `KRISHNA ASHTAMI` matches only the dark half without `X-PAKSHA`.
+- Tithi end times are the instant the tithi changes.
 - Corrected BS month lengths for years 2000, 2062, 2085, 2086, 2087, 2089, 2090 against the authoritative reference (some broke date round-trips at year boundaries).
 - `BsDate` now derives `Hash`.
 

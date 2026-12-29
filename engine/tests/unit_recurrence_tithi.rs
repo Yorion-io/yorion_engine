@@ -468,3 +468,82 @@ fn test_tithi_bymonth_solar_and_tithi_combined() {
         );
     }
 }
+
+// ============================================================================
+// Windowed expansion: a window must return exactly the slice of the series
+// that falls inside it, wherever the window starts
+// ============================================================================
+
+fn bs_dates(instances: &[EventInstance]) -> Vec<BsDate> {
+    instances.iter().map(|inst| inst.bs_date).collect()
+}
+
+#[test]
+fn test_tithi_count_is_counted_from_the_anchor_not_the_window_start() {
+    let anchor = BsDate::new(2082, 1, 1).unwrap();
+    let end = BsDate::new(2082, 12, 30).unwrap();
+    let rule = TithiRecurrenceRule::purnima(anchor).with_count(3);
+    let third_purnima = BsDate::new(2082, 3, 26).unwrap();
+
+    assert_eq!(
+        bs_dates(&expand(&rule, anchor, end)),
+        vec![
+            BsDate::new(2082, 1, 29).unwrap(),
+            BsDate::new(2082, 2, 28).unwrap(),
+            third_purnima
+        ]
+    );
+    assert_eq!(
+        bs_dates(&expand(&rule, BsDate::new(2082, 3, 1).unwrap(), end)),
+        vec![third_purnima]
+    );
+    assert!(
+        expand(&rule, BsDate::new(2082, 4, 1).unwrap(), end).is_empty(),
+        "COUNT=3 ended on {third_purnima}, so a later window must be empty"
+    );
+}
+
+#[test]
+fn test_tithi_take_first_picks_the_first_of_the_year_not_of_the_window() {
+    let year_start = BsDate::new(2079, 1, 1).unwrap();
+    let year_end = BsDate::new(2079, 12, 30).unwrap();
+    let every_match = TithiRecurrenceRule::purnima(year_start).with_by_month(vec![BsMonth::Jestha]);
+    let first_only = every_match.clone().with_take_first(true);
+
+    let all = bs_dates(&expand(&every_match, year_start, year_end));
+    assert!(
+        all.len() > 1,
+        "the year must hold more than one match, or this test checks nothing"
+    );
+
+    assert_eq!(bs_dates(&expand(&first_only, year_start, year_end)), vec![all[0]]);
+
+    let after_the_first = BsDate::new(all[0].year, all[0].month as u8, all[0].day + 5).unwrap();
+    assert!(
+        expand(&first_only, after_the_first, year_end).is_empty(),
+        "the year's first match is {}, so a window starting after it must be empty",
+        all[0]
+    );
+}
+
+#[test]
+fn test_tithi_krishna_qualified_name_matches_only_the_krishna_paksha() {
+    let anchor = BsDate::new(2082, 1, 1).unwrap();
+    let end = BsDate::new(2082, 12, 30).unwrap();
+    let base = "X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20820101;X-TITHI=KRISHNA ASHTAMI";
+
+    for rrule in [base.to_string(), format!("{base};X-PAKSHA=SHUKLA")] {
+        let rule = TithiRecurrenceRule::from_rrule(&rrule).unwrap();
+        let instances = expand(&rule, anchor, end);
+
+        assert!(instances.len() >= 12, "{rrule}: one Krishna Ashtami per lunar month");
+        for inst in &instances {
+            assert_eq!(
+                tithi_of(inst),
+                Tithi::KrishnaAshtami,
+                "{rrule}: {} is not Krishna Ashtami",
+                inst.bs_date
+            );
+        }
+    }
+}

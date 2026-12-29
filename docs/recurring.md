@@ -285,9 +285,9 @@ let rule = TithiRecurrenceRule::purnima(
 
 #### Krishna Ashtami (Janmashtami)
 ```
-X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20800101;X-TITHI=KRISHNA ASHTAMI;X-PAKSHA=KRISHNA;X-BYLUNARMONTH=4;X-SKIPADHIK=TRUE
+X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20800101;X-TITHI=KRISHNA ASHTAMI;X-PAKSHA=KRISHNA;X-BYLUNARMONTH=5;X-SKIPADHIK=TRUE
 ```
-Krishna Ashtami in Shrawan lunar month (Janmashtami).
+Krishna Ashtami in Bhadra lunar month (Janmashtami). Lunar months are named as Nepal's panchanga names them: a dark half belongs to the month of the bright half that follows it, so the dark half after Janai Purnima is Bhadra's.
 
 ```rust
 let rule = TithiRecurrenceRule::with_paksha(
@@ -295,7 +295,7 @@ let rule = TithiRecurrenceRule::with_paksha(
     Paksha::Krishna,
     BsDate::new(2080, 1, 1).unwrap()
 )
-.with_by_lunar_month(vec![BsMonth::Shrawan]);
+.with_by_lunar_month(vec![BsMonth::Bhadra]);
 ```
 
 ### Filtering & Deduping
