@@ -193,10 +193,12 @@ jobs:
         if: failure()
         uses: andymckay/cancel-action@0.3
 
-  build-macos-x86:
-    name: Build macOS (x86_64)
+  # One job for both processors and the package: GitHub's Mac machines are scarce,
+  # and a release asking for three of them can wait for hours.
+  package-macos:
+    name: Build and package macOS
     runs-on: macos-latest
-    needs: [validate-and-version, test]
+    needs: [validate-and-version, test, generate-bindings]
     if: needs.validate-and-version.outputs.should_release == 'true'
     steps:
       - uses: actions/checkout@v4
@@ -204,7 +206,7 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: x86_64-apple-darwin
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
 
       - name: Rust Cache
         uses: Swatinem/rust-cache@v2
@@ -212,71 +214,10 @@ jobs:
           workspaces: engine
 
       - name: Build x86_64
-        run: |
-          chmod +x scripts/build-macos-x86.sh
-          ./scripts/build-macos-x86.sh
-
-      - name: Upload x86_64 artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: macos-x86
-          path: dist/x86_64/libyorion_engine.a
-
-      - name: Cancel workflow on failure
-        if: failure()
-        uses: andymckay/cancel-action@0.3
-
-  build-macos-arm64:
-    name: Build macOS (arm64)
-    runs-on: macos-latest
-    needs: [validate-and-version, test]
-    if: needs.validate-and-version.outputs.should_release == 'true'
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin
-
-      - name: Rust Cache
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: engine
+        run: bash scripts/build-macos-x86.sh
 
       - name: Build arm64
-        run: |
-          chmod +x scripts/build-macos-arm64.sh
-          ./scripts/build-macos-arm64.sh
-
-      - name: Upload arm64 artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: macos-arm64
-          path: dist/aarch64/libyorion_engine.a
-
-      - name: Cancel workflow on failure
-        if: failure()
-        uses: andymckay/cancel-action@0.3
-
-  package-macos:
-    name: Package macOS
-    runs-on: macos-latest
-    needs: [build-macos-x86, build-macos-arm64, generate-bindings]
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download x86 artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: macos-x86
-          path: dist/x86_64/
-
-      - name: Download arm64 artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: macos-arm64
-          path: dist/aarch64/
+        run: bash scripts/build-macos-arm64.sh
 
       - name: Download bindings
         uses: actions/download-artifact@v4
@@ -285,9 +226,7 @@ jobs:
           path: dist/swift/
 
       - name: Package XCFramework
-        run: |
-          chmod +x scripts/package-macos.sh
-          ./scripts/package-macos.sh
+        run: bash scripts/package-macos.sh
 
       - name: Upload Apple artifacts
         uses: actions/upload-artifact@v4
