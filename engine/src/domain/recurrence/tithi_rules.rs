@@ -139,19 +139,19 @@ impl TithiRecurrenceRule {
                 continue;
             }
 
-            // Check if the tithi day matches
+            // A bare name is stored as its Shukla variant, so a Krishna variant
+            // can only come from a paksha-qualified name, which fixes the paksha
+            // even against a conflicting X-PAKSHA.
+            let required_paksha = if target_tithi.paksha() == Paksha::Krishna {
+                Some(Paksha::Krishna)
+            } else {
+                self.paksha_filter
+            };
+
             let day_matches = tithi.day_in_paksha() == target_tithi.day_in_paksha();
 
-            if day_matches {
-                // Check paksha filter if specified
-                if let Some(required_paksha) = self.paksha_filter {
-                    if tithi.paksha() == required_paksha {
-                        return true;
-                    }
-                } else {
-                    // No paksha filter - matches both Shukla and Krishna
-                    return true;
-                }
+            if day_matches && required_paksha.is_none_or(|paksha| tithi.paksha() == paksha) {
+                return true;
             }
         }
 

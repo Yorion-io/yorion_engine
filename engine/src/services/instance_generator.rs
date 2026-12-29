@@ -62,7 +62,6 @@ impl InstanceGenerator {
         rule.validate()?;
 
         let mut instances: Vec<(BsDate, Option<BsDate>)> = Vec::new();
-        let mut current_frame_start = rule.anchor;
         let mut count = 0u32;
 
         // Safety guard against unbounded rules (no COUNT, no UNTIL, huge window).
@@ -71,26 +70,26 @@ impl InstanceGenerator {
         // Determine maximum occurrences
         let max_count = rule.count.unwrap_or(u32::MAX);
 
-        loop {
-            // Frame-level UNTIL bound: candidates expanded from a frame never precede
-            // the frame start, so once the frame start is past UNTIL no further frame
-            // can produce an in-bounds candidate. The per-candidate check below remains
-            // authoritative for the boundary frame.
-            if let Some(until) = rule.until {
-                if current_frame_start > until {
-                    break;
-                }
-            }
-            if current_frame_start > end {
-                // Heuristic: if frame start is past end, usually safe to stop
-                // unless we have weird negative offsets (not supported yet)
-                break;
-            }
+        for frame_index in 0u32.. {
+            let Ok(frame_start) = self.frame_start(rule, frame_index) else {
+                break; // Can't advance further
+            };
+            let is_past_bounds =
+                frame_start > end || rule.until.is_some_and(|until| frame_start > until);
 
-            // Expand candidates from the current frame
-            let candidates = self.expand_candidates_with_clamp(current_frame_start, rule)?;
+            let candidates = match self.expand_candidates_with_clamp(frame_start, rule) {
+                Ok(candidates) => candidates,
+                Err(_) if is_past_bounds => break,
+                Err(error) => return Err(error),
+            };
 
             for (candidate, intended) in candidates {
+                // BYDAY and BYMONTHDAY also expand to days of the anchor's own
+                // week or month that lie before the anchor.
+                if candidate < rule.anchor {
+                    continue;
+                }
+
                 // Stop if we hit count limit
                 if count >= max_count {
                     return Ok(instances);
@@ -108,20 +107,19 @@ impl InstanceGenerator {
                     return Ok(instances);
                 }
 
+                // COUNT is a property of the series, so occurrences before the
+                // window count too.
+                count += 1;
                 if candidate >= start {
-                    // One final check: does this candidate actually match the rule?
-                    // The expansion generates POTENTIAL candidates based on BY rules.
-                    // We might need to filter them further if there are other constraints.
-                    // For now, assume expansion is correct.
                     instances.push((candidate, intended));
-                    count += 1;
                 }
             }
 
-            // Advance to next frame
-            match self.advance_date(current_frame_start, rule) {
-                Ok(next) => current_frame_start = next,
-                Err(_) => break, // Can't advance further
+            // Candidates can precede their frame start (an earlier weekday of the
+            // week, an earlier day of the month), so the frame that first passes
+            // the bounds is still expanded. Every later frame lies beyond it.
+            if is_past_bounds {
+                break;
             }
 
             // Refuse to silently truncate: callers must bound the rule. A
@@ -159,9 +157,10 @@ impl InstanceGenerator {
                 // Expand BYMONTH
                 if let Some(ref months) = rule.by_month {
                     for &month in months {
-                        // For each month, keep the day (clamped)
+                        // For each month, keep the anchor's day (clamped)
                         if let Ok(new_date) =
-                            self.conversion.clamp_bs_date(date.year, month, date.day)
+                            self.conversion
+                                .clamp_bs_date(date.year, month, rule.anchor.day)
                         {
                             // Recursive expansion for days?
                             // If BYMONTHDAY also exists, we should apply it here?
@@ -441,64 +440,43 @@ impl InstanceGenerator {
         Ok(instances)
     }
 
-    /// Advance a date according to the recurrence rule
-    fn advance_date(&self, date: BsDate, rule: &BsRecurrenceRule) -> Result<BsDate> {
+    /// Start of the `index`-th frame of the rule.
+    ///
+    /// Always measured from the anchor: stepping from the previous frame would
+    /// make a day clamped in a short month stick for the rest of the series.
+    fn frame_start(&self, rule: &BsRecurrenceRule, index: u32) -> Result<BsDate> {
+        let steps = i64::from(index) * i64::from(rule.interval);
         match rule.frequency {
-            BsFrequency::Daily => self.advance_days(date, rule.interval as i32),
-            BsFrequency::Weekly => self.advance_days(date, (rule.interval as i32) * 7),
-            BsFrequency::Monthly => self.advance_months(date, rule.interval as i32),
-            BsFrequency::Yearly => self.advance_years(date, rule.interval as i32),
+            BsFrequency::Daily => self.advance_days(rule.anchor, steps),
+            BsFrequency::Weekly => self.advance_days(rule.anchor, steps * 7),
+            BsFrequency::Monthly => self.advance_months(rule.anchor, steps),
+            BsFrequency::Yearly => self.advance_months(rule.anchor, steps * 12),
         }
     }
 
     /// Advance a BS date by a number of days
-    fn advance_days(&self, date: BsDate, days: i32) -> Result<BsDate> {
+    fn advance_days(&self, date: BsDate, days: i64) -> Result<BsDate> {
         let gregorian = self.conversion.bs_to_gregorian(date)?;
-        let advanced = gregorian + chrono::Duration::days(days as i64);
+        let advanced = chrono::Duration::try_days(days)
+            .and_then(|duration| gregorian.checked_add_signed(duration))
+            .ok_or_else(|| {
+                BsCalendarError::ConversionError(format!(
+                    "Date arithmetic overflow advancing {date} by {days} days"
+                ))
+            })?;
         self.conversion.gregorian_to_bs(advanced)
     }
 
-    /// Advance a BS date by a number of months
-    fn advance_months(&self, date: BsDate, months: i32) -> Result<BsDate> {
-        let mut year = i32::from(date.year);
-        let mut month = date.month.to_u8() as i32;
+    /// Advance a BS date by a number of months, clamping the day to the length
+    /// of the month it lands in
+    fn advance_months(&self, date: BsDate, months: i64) -> Result<BsDate> {
+        let months_since_year_zero = i64::from(date.year) * 12 + i64::from(date.month.to_u8()) - 1;
+        let target = months_since_year_zero + months;
 
-        month = month.checked_add(months).ok_or_else(|| {
-            BsCalendarError::ConversionError(format!(
-                "Month arithmetic overflow advancing {date} by {months} months"
-            ))
-        })?;
+        let year = u16::try_from(target.div_euclid(12))
+            .map_err(|_| BsCalendarError::InvalidYear(date.year))?;
+        let month = BsMonth::from_u8(target.rem_euclid(12) as u8 + 1)?;
 
-        // Handle month overflow/underflow
-        while month > 12 {
-            month -= 12;
-            year += 1;
-        }
-        while month < 1 {
-            month += 12;
-            year -= 1;
-        }
-
-        let new_month = BsMonth::from_u8(month as u8)?;
-
-        let year = u16::try_from(year).map_err(|_| BsCalendarError::InvalidYear(0))?;
-
-        // Clamp day to valid range for new month
-        self.conversion
-            .clamp_bs_date(year, new_month, date.day)
-    }
-
-    /// Advance a BS date by a number of years
-    fn advance_years(&self, date: BsDate, years: i32) -> Result<BsDate> {
-        // Checked arithmetic: silent `as u16` wraparound at the range edges
-        // previously produced a nonsense year instead of an error.
-        let new_year = i32::from(date.year)
-            .checked_add(years)
-            .and_then(|y| u16::try_from(y).ok())
-            .ok_or(BsCalendarError::InvalidYear(date.year))?;
-
-        // Clamp day to valid range for new year/month
-        self.conversion
-            .clamp_bs_date(new_year, date.month, date.day)
+        self.conversion.clamp_bs_date(year, month, date.day)
     }
 }

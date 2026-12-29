@@ -1,8 +1,10 @@
 # Nepal Festival BS-RRULE Reference
 
-BS-RRULE strings for Nepal's 53 major festivals. Every rule is validated against the official Nepali Panchanga almanac for BS 2079–2083 (209 tests in `festival_ground_truth`).
+BS-RRULE strings for Nepal's major festivals, with the dates the `festival_ground_truth` test suite asserts for BS 2079–2083.
 
-All rules use `X-SKIPADHIK=TRUE` and `X-TAKE=FIRST` unless noted. Dates are calculated at Kathmandu sunrise.
+> **Status.** Rows marked ✔ select the festival's **lunar** month (`X-BYLUNARMONTH`) and were checked against the published festival days of BS 2079–2083; a note under the table names any year that differs. The other rows still filter by **solar** month (`BYMONTH`) and take the first matching tithi inside it. When that solar month also holds the same tithi of the neighbouring lunar month, or in a year with an adhik month, the result is a lunar month away from the festival: the Kojagrat Purnima row gives 2023-09-29 for BS 2080, and the festival was kept on 2023-10-28. Treat unmarked rows as unverified.
+
+All rules use `X-SKIPADHIK=TRUE` and `X-TAKE=FIRST` unless noted. Dates are calculated at Kathmandu sunrise, so a festival kept by the evening or night tithi (Lakshmi Puja, Maha Shivaratri, Holi, Krishnashtami, Kojagrat Purnima, Ghanta Karna) can be observed the day before the date a rule gives.
 
 ---
 
@@ -21,9 +23,13 @@ All rules use `X-SKIPADHIK=TRUE` and `X-TAKE=FIRST` unless noted. Dates are calc
 
 | Festival | Tithi | BS-RRULE |
 |---|---|---|
-| Sithinakha / Kumar Shashthi | Shukla 6 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLASHASHTI;X-PAKSHA=SHUKLA;BYMONTH=2;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
-| Nirjala Ekadashi | Shukla 11 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLAEKADASHI;X-PAKSHA=SHUKLA;BYMONTH=2;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
-| Ganga Dashahara | Shukla 10 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLADASHAMI;X-PAKSHA=SHUKLA;BYMONTH=2;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
+| Sithinakha / Kumar Shashthi ✔ | Shukla 6 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLASHASHTI;X-PAKSHA=SHUKLA;X-BYLUNARMONTH=2;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
+| Nirjala Ekadashi ✔ | Shukla 11 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLAEKADASHI;X-PAKSHA=SHUKLA;X-BYLUNARMONTH=2;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
+| Ganga Dashahara ✔ | Shukla 10 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLADASHAMI;X-PAKSHA=SHUKLA;X-BYLUNARMONTH=2;X-SKIPADHIK=FALSE;X-TAKE=FIRST` |
+
+> Note: in a year with an adhik Jestha (BS 2083) Sithinakha and Nirjala Ekadashi move to the regular lunar Jestha that follows, which lies in solar Ashadh. Ganga Dashahara is kept in the adhik month, so its rule sets `X-SKIPADHIK=FALSE`.
+>
+> Note: the Nirjala Ekadashi fast does not always fall on the first sunrise Ekadashi. In BS 2081 two days were published (2024-06-17 for Smartas, 2024-06-18 for Vaishnavas) and the rule gives the first; in BS 2082 it was published on 2025-06-07, the day after the date the rule gives.
 
 ---
 
@@ -40,10 +46,12 @@ All rules use `X-SKIPADHIK=TRUE` and `X-TAKE=FIRST` unless noted. Dates are calc
 
 | Festival | Tithi | BS-RRULE |
 |---|---|---|
-| Nag Panchami | Shukla 5 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLAPANCHAMI;X-PAKSHA=SHUKLA;BYMONTH=4;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
-| Janai Purnima / Raksha Bandhan | Purnima | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=PURNIMA;BYMONTH=4;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
-| Ghanta Karna / Gathamuga Chare | Krishna 14 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=KRISHNACHATURDASHI;X-PAKSHA=KRISHNA;BYMONTH=4;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
+| Nag Panchami ✔ | Shukla 5 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLAPANCHAMI;X-PAKSHA=SHUKLA;X-BYLUNARMONTH=4;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
+| Janai Purnima / Raksha Bandhan ✔ | Purnima | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=PURNIMA;X-BYLUNARMONTH=4;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
+| Ghanta Karna / Gathamuga Chare | Krishna 14 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=KRISHNACHATURDASHI;X-PAKSHA=KRISHNA;X-BYLUNARMONTH=4;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
 | Kushe Aunsi | Amavasya | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=AMAVASYA;BYMONTH=4;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
+
+> Note: the Ghanta Karna rule selects the lunar month, but the festival is kept on the evening the Krishna Chaturdashi is current. The published days are 2022-07-26, 2023-07-15, 2024-08-02, 2025-07-23 and 2026-08-11; the rule gives the following day in the first three years.
 
 ---
 
@@ -66,15 +74,15 @@ All rules use `X-SKIPADHIK=TRUE` and `X-TAKE=FIRST` unless noted. Dates are calc
 | Festival | Tithi | BS-RRULE |
 |---|---|---|
 | Ghatasthapana (Dashain Day 1) | Shukla 1 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLAPRATIPADA;X-PAKSHA=SHUKLA;BYMONTH=6;X-SKIPADHIK=TRUE` |
-| Phulpati (Dashain Day 7) | Shukla 7 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLASAPTAMI;X-PAKSHA=SHUKLA;BYMONTH=6;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
-| Maha Ashtami (Dashain Day 8) | Shukla 8 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLAASHTAMI;X-PAKSHA=SHUKLA;BYMONTH=6;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
-| Maha Nawami (Dashain Day 9) | Shukla 9 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLANAVAMI;X-PAKSHA=SHUKLA;BYMONTH=6;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
-| Bijaya Dashami (Dashain Day 10) | Shukla 10 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLADASHAMI;X-PAKSHA=SHUKLA;BYMONTH=6,7;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
+| Phulpati (Dashain Day 7) ✔ | Shukla 7 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLASAPTAMI;X-PAKSHA=SHUKLA;X-BYLUNARMONTH=6;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
+| Maha Ashtami (Dashain Day 8) ✔ | Shukla 8 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLAASHTAMI;X-PAKSHA=SHUKLA;X-BYLUNARMONTH=6;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
+| Maha Nawami (Dashain Day 9) ✔ | Shukla 9 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLANAVAMI;X-PAKSHA=SHUKLA;X-BYLUNARMONTH=6;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
+| Bijaya Dashami (Dashain Day 10) ✔ | Shukla 10 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLADASHAMI;X-PAKSHA=SHUKLA;X-BYLUNARMONTH=6;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
 | Kojagrat Purnima | Purnima | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=PURNIMA;BYMONTH=6;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
 
-> Note: Bijaya Dashami uses `BYMONTH=6,7` (Ashwin + Kartik) because Shukla Dashami occasionally falls in early Kartik. `X-TAKE=FIRST` ensures exactly one instance per year.
+> Note: lunar Ashwin's bright half often runs into solar Kartik (BS 2080, 2083), which is why these rules name the lunar month and not a solar one. `X-TAKE=FIRST` keeps the first day when the tithi is current at two sunrises (Maha Ashtami 2083).
 >
-> Note: Maha Ashtami (BS 2080) and Maha Nawami (BS 2081) have no instance in some years when the tithi is shorter than one day and is skipped.
+> Note: Maha Nawami has no instance in BS 2081. The tithi began and ended between two sunrises, and the published calendar keeps it on the Maha Ashtami day.
 
 ---
 
@@ -136,22 +144,22 @@ All rules use `X-SKIPADHIK=TRUE` and `X-TAKE=FIRST` unless noted. Dates are calc
 
 ---
 
-## Verified dates (BS 2079–2083)
+## Dates asserted by the test suite (BS 2079–2083)
 
-All rules above are backed by the `festival_ground_truth` test suite. Verified AD dates:
+These are the AD dates `festival_ground_truth` asserts for the rules above. Only the ✔ rows were checked against the published festival days; see the status note at the top.
 
 | Festival | 2079 | 2080 | 2081 | 2082 | 2083 |
 |---|---|---|---|---|---|
 | Buddha Purnima | 2022-04-16 | 2023-05-05 | 2024-04-23 | 2025-05-12 | 2026-05-01 |
 | Akshaya Tritiya | 2022-05-03 | 2023-04-23 | — | 2025-04-30 | 2026-04-20 |
-| Sithinakha | 2022-06-05 | 2023-05-25 | 2024-05-14 | 2025-06-01 | 2026-05-22 |
-| Nirjala Ekadashi | 2022-06-10 | 2023-05-31 | 2024-05-19 | 2025-06-06 | 2026-05-27 |
-| Ganga Dashahara | 2022-06-09 | 2023-05-30 | 2024-05-18 | 2025-06-05 | 2026-05-26 |
+| Sithinakha ✔ | 2022-06-05 | 2023-05-25 | 2024-06-12 | 2025-06-01 | 2026-06-20 |
+| Nirjala Ekadashi ✔ | 2022-06-10 | 2023-05-31 | 2024-06-17 | 2025-06-06 | 2026-06-25 |
+| Ganga Dashahara ✔ | 2022-06-09 | 2023-05-30 | 2024-06-16 | 2025-06-05 | 2026-05-26 |
 | Guru Purnima | 2022-07-13 | 2023-07-03 | 2024-06-22 | 2025-07-10 | 2026-06-29 |
 | Hari Shayani Ekadashi | 2022-07-10 | 2023-06-29 | 2024-06-17 | 2025-07-06 | 2026-06-25 |
-| Nag Panchami | 2022-08-02 | 2023-07-23 | 2024-08-09 | 2025-07-29 | 2026-07-19 |
-| Janai Purnima | 2022-08-12 | 2023-08-01 | 2024-07-21 | 2025-08-09 | 2026-07-29 |
-| Ghanta Karna | 2022-07-27 | 2023-08-15 | 2024-08-03 | 2025-07-23 | 2026-08-11 |
+| Nag Panchami ✔ | 2022-08-02 | 2023-08-21 | 2024-08-09 | 2025-07-29 | 2026-08-17 |
+| Janai Purnima ✔ | 2022-08-12 | 2023-08-31 | 2024-08-19 | 2025-08-09 | 2026-08-28 |
+| Ghanta Karna | 2022-07-27 | 2023-07-16 | 2024-08-03 | 2025-07-23 | 2026-08-11 |
 | Kushe Aunsi | 2022-07-28 | 2023-07-17 | 2024-08-04 | 2025-07-24 | 2026-08-12 |
 | Krishnashtami | 2022-08-19 | 2023-09-07 | 2024-08-27 | 2025-09-15 | 2026-09-04 |
 | Gai Jatra | 2022-08-28 | 2023-09-16 | 2024-09-04 | 2025-08-24 | 2026-09-12 |
@@ -161,10 +169,10 @@ All rules above are backed by the `festival_ground_truth` test suite. Verified A
 | Gokarna Aunsi | 2022-08-27 | 2023-09-14 | 2024-09-02 | 2025-08-23 | 2026-09-11 |
 | Indra Jatra | 2022-09-07 | 2023-08-28 | 2024-09-15 | 2025-09-04 | 2026-08-24 |
 | Ghatasthapana | 2022-09-26 | 2023-10-15 | 2024-10-03 | 2025-09-22 | 2026-10-11 |
-| Phulpati | 2022-10-02 | 2023-09-22 | 2024-10-10 | 2025-09-29 | 2026-09-18 |
-| Maha Ashtami | 2022-10-03 | — | 2024-10-11 | 2025-09-30 | 2026-09-19 |
-| Maha Nawami | 2022-10-04 | 2023-09-23 | — | 2025-10-01 | 2026-09-20 |
-| Bijaya Dashami | 2022-10-05 | 2023-09-24 | 2024-10-12 | 2025-10-02 | 2026-09-21 |
+| Phulpati ✔ | 2022-10-02 | 2023-10-21 | 2024-10-10 | 2025-09-29 | 2026-10-17 |
+| Maha Ashtami ✔ | 2022-10-03 | 2023-10-22 | 2024-10-11 | 2025-09-30 | 2026-10-18 |
+| Maha Nawami ✔ | 2022-10-04 | 2023-10-23 | — | 2025-10-01 | 2026-10-20 |
+| Bijaya Dashami ✔ | 2022-10-05 | 2023-10-24 | 2024-10-12 | 2025-10-02 | 2026-10-21 |
 | Kojagrat Purnima | 2022-10-09 | 2023-09-29 | 2024-09-18 | 2025-10-07 | 2026-09-26 |
 | Kaag Tihar | 2022-10-23 | 2023-11-11 | 2024-10-30 | 2025-10-19 | 2026-11-07 |
 | Kukur Tihar | 2022-10-24 | 2023-11-12 | 2024-10-31 | 2025-10-20 | 2026-11-08 |
@@ -186,4 +194,4 @@ All rules above are backed by the `festival_ground_truth` test suite. Verified A
 | Mahabir Jayanti | 2023-04-04 | 2024-03-22 | 2025-04-10 | 2026-03-31 | 2027-03-20 |
 | Hanuman Jayanti | 2023-04-06 | 2024-03-25 | 2025-03-14 | 2026-04-02 | 2027-03-22 |
 
-`—` means the tithi did not fall in the expected month that year per the almanac.
+`—` means the tithi was not current at any sunrise of the expected month that year.

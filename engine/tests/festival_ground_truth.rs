@@ -5,6 +5,13 @@
 // directly from the official Panchanga almanac CSVs (tests/data/calendar/),
 // so this test suite is authoritative and self-contained.
 //
+// Most rules here pick the first matching tithi inside a solar month. That is
+// the festival's day only when the solar month does not also hold the same
+// tithi of the previous or of an adhik lunar month. The Jestha, Shrawan and
+// Dashain festivals where it does (2080, 2081, 2083) are filtered by lunar
+// month instead, and their dates are the published festival days unless a
+// comment on the test says otherwise.
+//
 // Festivals covered (53 total):
 //   BAISAKH  : Buddha Purnima, Akshaya Tritiya / Parashuram Jayanti
 //   JESTHA   : Sithinakha, Nirjala Ekadashi, Ganga Dashahara
@@ -101,39 +108,45 @@ fn akshaya_tritiya_rule(bs_year: u16) -> TithiRecurrenceRule {
 // Sithinakha / Kumar Shashthi — Jestha Shukla 6
 fn sithinakha_rule(bs_year: u16) -> TithiRecurrenceRule {
     TithiRecurrenceRule::with_paksha(vec![Tithi::ShuklaShashti], Paksha::Shukla, anchor(bs_year))
-        .with_by_month(vec![BsMonth::Jestha])
+        .with_by_lunar_month(vec![BsMonth::Jestha])
         .with_take_first(true)
 }
 
 #[test] fn sithinakha_2079() { assert_eq!(first_in_year(&sithinakha_rule(2079), 2079), d(2022, 6, 5)); }
 #[test] fn sithinakha_2080() { assert_eq!(first_in_year(&sithinakha_rule(2080), 2080), d(2023, 5, 25)); }
-#[test] fn sithinakha_2081() { assert_eq!(first_in_year(&sithinakha_rule(2081), 2081), d(2024, 5, 14)); }
+#[test] fn sithinakha_2081() { assert_eq!(first_in_year(&sithinakha_rule(2081), 2081), d(2024, 6, 12)); }
 #[test] fn sithinakha_2082() { assert_eq!(first_in_year(&sithinakha_rule(2082), 2082), d(2025, 6, 1)); }
-#[test] fn sithinakha_2083() { assert_eq!(first_in_year(&sithinakha_rule(2083), 2083), d(2026, 5, 22)); }
+// 2083 has an adhik Jestha: the official panchanga prints Kumar Shashthi (Sithinakha) on Ashadh 6.
+#[test] fn sithinakha_2083() { assert_eq!(first_in_year(&sithinakha_rule(2083), 2083), d(2026, 6, 20)); }
 
 // Nirjala Ekadashi — Jestha Shukla 11
 fn nirjala_ekadashi_rule(bs_year: u16) -> TithiRecurrenceRule {
     TithiRecurrenceRule::with_paksha(vec![Tithi::ShuklaEkadashi], Paksha::Shukla, anchor(bs_year))
-        .with_by_month(vec![BsMonth::Jestha])
+        .with_by_lunar_month(vec![BsMonth::Jestha])
         .with_take_first(true)
 }
 
 #[test] fn nirjala_ekadashi_2079() { assert_eq!(first_in_year(&nirjala_ekadashi_rule(2079), 2079), d(2022, 6, 10)); }
 #[test] fn nirjala_ekadashi_2080() { assert_eq!(first_in_year(&nirjala_ekadashi_rule(2080), 2080), d(2023, 5, 31)); }
-#[test] fn nirjala_ekadashi_2081() { assert_eq!(first_in_year(&nirjala_ekadashi_rule(2081), 2081), d(2024, 5, 19)); }
+#[test] fn nirjala_ekadashi_2081() { assert_eq!(first_in_year(&nirjala_ekadashi_rule(2081), 2081), d(2024, 6, 17)); }
+// Published on 2025-06-07: the fast was kept the day after the sunrise Ekadashi.
 #[test] fn nirjala_ekadashi_2082() { assert_eq!(first_in_year(&nirjala_ekadashi_rule(2082), 2082), d(2025, 6, 6)); }
-#[test] fn nirjala_ekadashi_2083() { assert_eq!(first_in_year(&nirjala_ekadashi_rule(2083), 2083), d(2026, 5, 27)); }
+// The adhik Jestha ekadashi of 2026-05-27 is Padmini Ekadashi; the official panchanga prints Nirjala on Ashadh 11.
+#[test] fn nirjala_ekadashi_2083() { assert_eq!(first_in_year(&nirjala_ekadashi_rule(2083), 2083), d(2026, 6, 25)); }
 
-// Ganga Dashahara — Jestha Shukla 10
+// Ganga Dashahara — Jestha Shukla 10. Unlike most festivals it is kept in the
+// adhik month when Jestha has one: the official 2083 panchanga prints it on
+// adhik Jestha Shukla 10 (Jestha 12).
 fn ganga_dashahara_rule(bs_year: u16) -> TithiRecurrenceRule {
     TithiRecurrenceRule::with_paksha(vec![Tithi::ShuklaDashami], Paksha::Shukla, anchor(bs_year))
-        .with_by_month(vec![BsMonth::Jestha])
+        .with_by_lunar_month(vec![BsMonth::Jestha])
+        .with_skip_adhik(false)
         .with_take_first(true)
 }
 
 #[test] fn ganga_dashahara_2079() { assert_eq!(first_in_year(&ganga_dashahara_rule(2079), 2079), d(2022, 6, 9)); }
 #[test] fn ganga_dashahara_2080() { assert_eq!(first_in_year(&ganga_dashahara_rule(2080), 2080), d(2023, 5, 30)); }
-#[test] fn ganga_dashahara_2081() { assert_eq!(first_in_year(&ganga_dashahara_rule(2081), 2081), d(2024, 5, 18)); }
+#[test] fn ganga_dashahara_2081() { assert_eq!(first_in_year(&ganga_dashahara_rule(2081), 2081), d(2024, 6, 16)); }
 #[test] fn ganga_dashahara_2082() { assert_eq!(first_in_year(&ganga_dashahara_rule(2082), 2082), d(2025, 6, 5)); }
 #[test] fn ganga_dashahara_2083() { assert_eq!(first_in_year(&ganga_dashahara_rule(2083), 2083), d(2026, 5, 26)); }
 
@@ -172,27 +185,27 @@ fn hari_shayani_ekadashi_rule(bs_year: u16) -> TithiRecurrenceRule {
 
 fn nag_panchami_rule(bs_year: u16) -> TithiRecurrenceRule {
     TithiRecurrenceRule::with_paksha(vec![Tithi::ShuklaPanchami], Paksha::Shukla, anchor(bs_year))
-        .with_by_month(vec![BsMonth::Shrawan])
+        .with_by_lunar_month(vec![BsMonth::Shrawan])
         .with_take_first(true)
 }
 
 #[test] fn nag_panchami_2079() { assert_eq!(first_in_year(&nag_panchami_rule(2079), 2079), d(2022, 8, 2)); }
-#[test] fn nag_panchami_2080() { assert_eq!(first_in_year(&nag_panchami_rule(2080), 2080), d(2023, 7, 23)); }
+#[test] fn nag_panchami_2080() { assert_eq!(first_in_year(&nag_panchami_rule(2080), 2080), d(2023, 8, 21)); }
 #[test] fn nag_panchami_2081() { assert_eq!(first_in_year(&nag_panchami_rule(2081), 2081), d(2024, 8, 9)); }
 #[test] fn nag_panchami_2082() { assert_eq!(first_in_year(&nag_panchami_rule(2082), 2082), d(2025, 7, 29)); }
-#[test] fn nag_panchami_2083() { assert_eq!(first_in_year(&nag_panchami_rule(2083), 2083), d(2026, 7, 19)); }
+#[test] fn nag_panchami_2083() { assert_eq!(first_in_year(&nag_panchami_rule(2083), 2083), d(2026, 8, 17)); }
 
 fn janai_purnima_rule(bs_year: u16) -> TithiRecurrenceRule {
     TithiRecurrenceRule::new(vec![Tithi::Purnima], anchor(bs_year))
-        .with_by_month(vec![BsMonth::Shrawan])
+        .with_by_lunar_month(vec![BsMonth::Shrawan])
         .with_take_first(true)
 }
 
 #[test] fn janai_purnima_2079() { assert_eq!(first_in_year(&janai_purnima_rule(2079), 2079), d(2022, 8, 12)); }
-#[test] fn janai_purnima_2080() { assert_eq!(first_in_year(&janai_purnima_rule(2080), 2080), d(2023, 8, 1)); }
-#[test] fn janai_purnima_2081() { assert_eq!(first_in_year(&janai_purnima_rule(2081), 2081), d(2024, 7, 21)); }
+#[test] fn janai_purnima_2080() { assert_eq!(first_in_year(&janai_purnima_rule(2080), 2080), d(2023, 8, 31)); }
+#[test] fn janai_purnima_2081() { assert_eq!(first_in_year(&janai_purnima_rule(2081), 2081), d(2024, 8, 19)); }
 #[test] fn janai_purnima_2082() { assert_eq!(first_in_year(&janai_purnima_rule(2082), 2082), d(2025, 8, 9)); }
-#[test] fn janai_purnima_2083() { assert_eq!(first_in_year(&janai_purnima_rule(2083), 2083), d(2026, 7, 29)); }
+#[test] fn janai_purnima_2083() { assert_eq!(first_in_year(&janai_purnima_rule(2083), 2083), d(2026, 8, 28)); }
 
 // Ghanta Karna / Gathamuga Chare — Shrawan Krishna 14
 fn ghanta_karna_rule(bs_year: u16) -> TithiRecurrenceRule {
@@ -201,12 +214,14 @@ fn ghanta_karna_rule(bs_year: u16) -> TithiRecurrenceRule {
         Paksha::Krishna,
         anchor(bs_year),
     )
-    .with_by_month(vec![BsMonth::Shrawan])
+    .with_by_lunar_month(vec![BsMonth::Shrawan])
     .with_take_first(true)
 }
 
+// The festival follows the night tithi: in 2079, 2080 and 2081 it was kept the
+// evening before these sunrise dates (2022-07-26, 2023-07-15, 2024-08-02).
 #[test] fn ghanta_karna_2079() { assert_eq!(first_in_year(&ghanta_karna_rule(2079), 2079), d(2022, 7, 27)); }
-#[test] fn ghanta_karna_2080() { assert_eq!(first_in_year(&ghanta_karna_rule(2080), 2080), d(2023, 8, 15)); }
+#[test] fn ghanta_karna_2080() { assert_eq!(first_in_year(&ghanta_karna_rule(2080), 2080), d(2023, 7, 16)); }
 #[test] fn ghanta_karna_2081() { assert_eq!(first_in_year(&ghanta_karna_rule(2081), 2081), d(2024, 8, 3)); }
 #[test] fn ghanta_karna_2082() { assert_eq!(first_in_year(&ghanta_karna_rule(2082), 2082), d(2025, 7, 23)); }
 #[test] fn ghanta_karna_2083() { assert_eq!(first_in_year(&ghanta_karna_rule(2083), 2083), d(2026, 8, 11)); }
@@ -356,32 +371,32 @@ fn phulpati_rule(bs_year: u16) -> TithiRecurrenceRule {
         Paksha::Shukla,
         anchor(bs_year),
     )
-    .with_by_month(vec![BsMonth::Ashwin])
+    .with_by_lunar_month(vec![BsMonth::Ashwin])
     .with_take_first(true)
 }
 
 #[test] fn phulpati_2079() { assert_eq!(first_in_year(&phulpati_rule(2079), 2079), d(2022, 10, 2)); }
-#[test] fn phulpati_2080() { assert_eq!(first_in_year(&phulpati_rule(2080), 2080), d(2023, 9, 22)); }
+#[test] fn phulpati_2080() { assert_eq!(first_in_year(&phulpati_rule(2080), 2080), d(2023, 10, 21)); }
 #[test] fn phulpati_2081() { assert_eq!(first_in_year(&phulpati_rule(2081), 2081), d(2024, 10, 10)); }
 #[test] fn phulpati_2082() { assert_eq!(first_in_year(&phulpati_rule(2082), 2082), d(2025, 9, 29)); }
-#[test] fn phulpati_2083() { assert_eq!(first_in_year(&phulpati_rule(2083), 2083), d(2026, 9, 18)); }
+#[test] fn phulpati_2083() { assert_eq!(first_in_year(&phulpati_rule(2083), 2083), d(2026, 10, 17)); }
 
 // Maha Ashtami — Ashwin Shukla 8 (Dashain Day 8)
-// Note: The almanac skips Shukla Ashtami in Ashwin 2080
 fn maha_ashtami_rule(bs_year: u16) -> TithiRecurrenceRule {
     TithiRecurrenceRule::with_paksha(
         vec![Tithi::ShuklaAshtami],
         Paksha::Shukla,
         anchor(bs_year),
     )
-    .with_by_month(vec![BsMonth::Ashwin])
+    .with_by_lunar_month(vec![BsMonth::Ashwin])
     .with_take_first(true)
 }
 
 #[test] fn maha_ashtami_2079() { assert_eq!(first_in_year(&maha_ashtami_rule(2079), 2079), d(2022, 10, 3)); }
+#[test] fn maha_ashtami_2080() { assert_eq!(first_in_year(&maha_ashtami_rule(2080), 2080), d(2023, 10, 22)); }
 #[test] fn maha_ashtami_2081() { assert_eq!(first_in_year(&maha_ashtami_rule(2081), 2081), d(2024, 10, 11)); }
 #[test] fn maha_ashtami_2082() { assert_eq!(first_in_year(&maha_ashtami_rule(2082), 2082), d(2025, 9, 30)); }
-#[test] fn maha_ashtami_2083() { assert_eq!(first_in_year(&maha_ashtami_rule(2083), 2083), d(2026, 9, 19)); }
+#[test] fn maha_ashtami_2083() { assert_eq!(first_in_year(&maha_ashtami_rule(2083), 2083), d(2026, 10, 18)); }
 
 // Maha Nawami — Ashwin Shukla 9 (Dashain Day 9)
 // Note: The almanac skips Shukla Navami in BS 2081 (tithi spans <1 day and falls on Shukla Ashtami day)
@@ -391,14 +406,14 @@ fn maha_nawami_rule(bs_year: u16) -> TithiRecurrenceRule {
         Paksha::Shukla,
         anchor(bs_year),
     )
-    .with_by_month(vec![BsMonth::Ashwin])
+    .with_by_lunar_month(vec![BsMonth::Ashwin])
     .with_take_first(true)
 }
 
 #[test] fn maha_nawami_2079() { assert_eq!(first_in_year(&maha_nawami_rule(2079), 2079), d(2022, 10, 4)); }
-#[test] fn maha_nawami_2080() { assert_eq!(first_in_year(&maha_nawami_rule(2080), 2080), d(2023, 9, 23)); }
+#[test] fn maha_nawami_2080() { assert_eq!(first_in_year(&maha_nawami_rule(2080), 2080), d(2023, 10, 23)); }
 #[test] fn maha_nawami_2082() { assert_eq!(first_in_year(&maha_nawami_rule(2082), 2082), d(2025, 10, 1)); }
-#[test] fn maha_nawami_2083() { assert_eq!(first_in_year(&maha_nawami_rule(2083), 2083), d(2026, 9, 20)); }
+#[test] fn maha_nawami_2083() { assert_eq!(first_in_year(&maha_nawami_rule(2083), 2083), d(2026, 10, 20)); }
 
 fn bijaya_dashami_rule(bs_year: u16) -> TithiRecurrenceRule {
     TithiRecurrenceRule::with_paksha(
@@ -406,15 +421,19 @@ fn bijaya_dashami_rule(bs_year: u16) -> TithiRecurrenceRule {
         Paksha::Shukla,
         anchor(bs_year),
     )
-    .with_by_month(vec![BsMonth::Ashwin, BsMonth::Kartik])
+    .with_by_lunar_month(vec![BsMonth::Ashwin])
     .with_take_first(true)
 }
 
 #[test] fn bijaya_dashami_2079() { assert_eq!(first_in_year(&bijaya_dashami_rule(2079), 2079), d(2022, 10, 5)); }
-#[test] fn bijaya_dashami_2080() { assert_eq!(first_in_year(&bijaya_dashami_rule(2080), 2080), d(2023, 9, 24)); }
+#[test] fn bijaya_dashami_2080() { assert_eq!(first_in_year(&bijaya_dashami_rule(2080), 2080), d(2023, 10, 24)); }
 #[test] fn bijaya_dashami_2081() { assert_eq!(first_in_year(&bijaya_dashami_rule(2081), 2081), d(2024, 10, 12)); }
 #[test] fn bijaya_dashami_2082() { assert_eq!(first_in_year(&bijaya_dashami_rule(2082), 2082), d(2025, 10, 2)); }
-#[test] fn bijaya_dashami_2083() { assert_eq!(first_in_year(&bijaya_dashami_rule(2083), 2083), d(2026, 9, 21)); }
+#[test] fn bijaya_dashami_2083() { assert_eq!(first_in_year(&bijaya_dashami_rule(2083), 2083), d(2026, 10, 21)); }
+
+// 2077 has an adhik Ashwin, so the month's first Shukla Dashami is not the festival.
+#[test] fn bijaya_dashami_2077() { assert_eq!(first_in_year(&bijaya_dashami_rule(2077), 2077), d(2020, 10, 26)); }
+#[test] fn bijaya_dashami_2078() { assert_eq!(first_in_year(&bijaya_dashami_rule(2078), 2078), d(2021, 10, 15)); }
 
 // Kojagrat Purnima — Ashwin Purnima
 fn kojagrat_purnima_rule(bs_year: u16) -> TithiRecurrenceRule {

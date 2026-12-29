@@ -58,15 +58,15 @@ Source: `services/astronomical.rs:318`.
 
 The engine computes all five panchanga angas: tithi, vara (weekday), nakshatra, **yoga** (27 equal divisions of the summed sun+moon sidereal longitudes) and **karana** (half-tithi; 60 half-tithis mapped onto 7 movable + 4 fixed karanas, with Kimstughna at the first half of Shukla Pratipada). Both are part of `DailyAstroInfo` and the month-calendar output.
 
-The end time of the sunrise tithi is exposed via `CalendarEngine::get_tithi_end` / `AstronomicalService::find_tithi_end` (iterative search to the next 12° elongation boundary, stepped at the fastest lunar rate so it cannot overshoot past the convergence tolerance).
+The end time of the sunrise tithi is exposed via `CalendarEngine::get_tithi_end` / `AstronomicalService::find_tithi_end` (Newton steps at the mean elongation rate to the next 12° boundary, to within 10⁻⁶°).
 
-### 2.4 Amavasya search uses a 12.19°/day lunar drift rate
+### 2.4 New-moon and tithi-boundary searches step at the mean rate of 12.19°/day
 
-The iterative new-moon (Amavasya) finder advances or retreats by `(target_distance / 12.19)` days per step, clamped to [0.0001, 1.0] days to prevent overshooting. This constant is the mean moon-sun relative angular velocity in degrees per day. The actual rate varies from ~11.7° to ~13.0°/day, so the search always converges but may require up to 2000 iterations near apogee.
+The new-moon (Amavasya) finders and the tithi-end finder share one search: estimate the instant from the remaining elongation, then repeat `jd += remaining_angle / 12.19`, where 12.19°/day is the mean moon–sun elongation rate. The true rate stays within about a fifth of the mean, so every step shrinks the error at least five-fold and the step may go backwards as well as forwards. Nothing is clamped: a clamped forward-only step is what made the earlier search stop short of, or jump over, a new moon.
 
-The search terminates when the moon-sun elongation is within **0.001°** of 0° (new moon) or 180° (full moon). Amavasya is accepted when `elongation ∉ (0.001°, 359.999°)`.
+The search stops when the elongation is within **10⁻⁶°** of the target (under a hundredth of a second of time) and returns an error if it has not converged after 50 steps. A start that already lies on a new moon is returned as its own next and previous new moon.
 
-Source: `services/astronomical.rs:208–264`.
+Source: `services/astronomical.rs:266–313`.
 
 ### 2.5 Planetary positions from VSOP87 (Sun) and ELP-2000/82 (Moon)
 
@@ -136,11 +136,13 @@ When a tithi name is given without a paksha qualifier in the RRULE string (`X-TI
 
 Source: `domain/tithi.rs:341–357`, `domain/recurrence/tithi_rules.rs:68–79`.
 
-### 4.5 Adhik month detection is expensive and cached
+### 4.5 Lunar month and adhik detection work per lunation and are cached
 
-`is_adhik_month()` requires finding the previous and next Amavasya, each an iterative search (up to 2000 iterations each). The `TithiInstanceGenerator` caches this result per lunar cycle (~29.5 days), refreshing when the current Julian Day passes the cached Amavasya JD.
+`lunation_containing()` finds the new moons on both sides of an instant. The lunation is numbered by the sun's sidereal sign at its first new moon and is adhik when the sun is in the same sign at both. `TithiInstanceGenerator` names the lunar month from it as Nepal's panchanga does (purnimanta): the bright half carries the lunation's number, the dark half the next month's, and an adhik lunation keeps its own number for both halves (`bs-rrule-spec.md` §6.3). The lunation is reused until a day falls outside it.
 
-Source: `services/tithi_generator.rs:65–139`.
+A day's lunation is looked up at the full moon its sunrise tithi belongs to (`mid_lunation_jd`), not at the sunrise instant. The sunrise tithi follows the published table where one exists, and next to a new moon the table and the computed new-moon instant can put the same sunrise on different sides of it.
+
+Source: `services/astronomical.rs:316–345`, `services/tithi_generator.rs:16–135`.
 
 ### 4.6 AD recurrence rules are pass-through to the `rrule` crate
 
