@@ -1,6 +1,6 @@
 {
-  "version": "2.0",
-  "description": "BS-RRULE v2.0 conformance test vectors. Each vector exercises one parser rule (V1–V11) or a valid parse path.",
+  "version": "2.1",
+  "description": "BS-RRULE v2.1 conformance test vectors. Each vector exercises one parser rule (V1–V12) or a valid parse path.",
   "vectors": [
     {
       "id": 1,
@@ -174,6 +174,24 @@
       "id": 24,
       "intent": "X-TAKE=FIRST is the only allowed X-TAKE value",
       "input": "X-CALENDAR=PANCHANGA;X-TITHI=PURNIMA;DTSTART=20790101;X-TAKE=FIRST",
+      "expected": {
+        "outcome": "parse",
+        "family": "PANCHANGA"
+      }
+    },
+    {
+      "id": 25,
+      "intent": "V12 — unrecognized X-TITHITIME value must be rejected",
+      "input": "X-CALENDAR=PANCHANGA;X-TITHI=AMAVASYA;DTSTART=20790101;X-TITHITIME=DUSK",
+      "expected": {
+        "outcome": "reject",
+        "rejectReason": "V12"
+      }
+    },
+    {
+      "id": 26,
+      "intent": "X-TITHITIME names the moment of the day whose tithi counts",
+      "input": "X-CALENDAR=PANCHANGA;X-TITHI=AMAVASYA;DTSTART=20790101;X-TITHITIME=EVENING",
       "expected": {
         "outcome": "parse",
         "family": "PANCHANGA"

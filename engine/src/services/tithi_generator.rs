@@ -1,6 +1,6 @@
 use crate::domain::bs_date::{BsDate, BsMonth};
 use crate::domain::event::{CalendarVersion, EventInstance};
-use crate::domain::recurrence::tithi_rules::TithiRecurrenceRule;
+use crate::domain::recurrence::tithi_rules::{TithiRecurrenceRule, TithiTime};
 use crate::domain::tithi::{Location, Paksha, Tithi};
 use crate::domain::zodiac::ZodiacSign;
 use crate::error::Result;
@@ -142,28 +142,17 @@ impl TithiInstanceGenerator {
             }
 
             let gregorian = self.conversion_service.bs_to_gregorian(current_bs)?;
-            let sunrise_time = self.astronomical_service.get_sunrise(gregorian, &location)?;
-
-            let sunrise_dt = gregorian
-                .and_time(sunrise_time)
-                .and_local_timezone(
-                    chrono::FixedOffset::east_opt(location.timezone_offset_mins * 60).unwrap(),
-                )
-                .unwrap()
-                .with_timezone(&chrono::Utc);
-
-            let sunrise_tithi = self
-                .astronomical_service
-                .calculate_tithi_with_location(sunrise_dt, &location)?;
-            let Some(tithi) = self.matching_tithi(rule, gregorian, sunrise_tithi, &location)? else {
+            let Some(tithi) = self.matching_tithi(rule, gregorian, &location)? else {
                 continue;
             };
 
             if needs_lunar_month {
-                let sunrise_jd = self.astronomical_service.get_julian_day(sunrise_dt);
+                let instant = self
+                    .astronomical_service
+                    .instant_of(gregorian, rule.time, &location)?;
                 let mid_lunation_jd = self
                     .astronomical_service
-                    .mid_lunation_jd(sunrise_jd, tithi);
+                    .mid_lunation_jd(self.astronomical_service.get_julian_day(instant), tithi);
                 let current_lunation = match lunation {
                     Some(known) if known.contains(mid_lunation_jd) => known,
                     _ => self
@@ -216,33 +205,47 @@ impl TithiInstanceGenerator {
     /// The tithi for which `date` is an occurrence of the rule, if any.
     ///
     /// Every tithi has one day, as in the official panchanga. Normally that is
-    /// the day whose sunrise it is current at.
+    /// the day whose sunrise, or other time the rule goes by, it is current at.
     fn matching_tithi(
         &self,
         rule: &TithiRecurrenceRule,
         date: NaiveDate,
-        sunrise_tithi: Tithi,
         location: &Location,
     ) -> Result<Option<Tithi>> {
-        if rule.matches_tithi(sunrise_tithi) {
-            let is_its_day = self.is_the_day_of(sunrise_tithi, rule, date, location)?;
-            return Ok(is_its_day.then_some(sunrise_tithi));
+        let current = self
+            .astronomical_service
+            .tithi_of_day_at(date, rule.time, location)?;
+        if rule.matches_tithi(current) {
+            let is_its_day = self.is_the_day_of(current, rule, date, location)?;
+            return Ok(is_its_day.then_some(current));
         }
 
-        // A tithi that begins after this sunrise and ends before the next is
-        // kept on this day, whose midday, afternoon and evening it covers.
-        let following = sunrise_tithi.next();
-        if !rule.matches_tithi(following) {
+        // A tithi can begin after the moment the rule goes by and end before the
+        // same moment a day later. It is kept on the day it begins, whose midday,
+        // afternoon and evening it covers. One that begins after dark is kept on
+        // the day after, which has it from sunrise.
+        let (missed, days_to_other) = if rule.time.is_after_dark() {
+            (current.previous(), -1)
+        } else {
+            (current.next(), 1)
+        };
+        if !rule.matches_tithi(missed) {
             return Ok(None);
         }
-        let is_skipped = self.tithi_days_after(date, 1, location)? == Some(following.next());
-        Ok(is_skipped.then_some(following))
+        let on_the_other_side = if rule.time.is_after_dark() {
+            missed.previous()
+        } else {
+            missed.next()
+        };
+        let is_missed =
+            self.tithi_days_after(date, days_to_other, rule.time, location)? == Some(on_the_other_side);
+        Ok(is_missed.then_some(missed))
     }
 
-    /// Whether `date`, whose sunrise tithi is `tithi`, is the day it is kept.
+    /// Whether `date`, on which the rule finds `tithi`, is the day it is kept.
     ///
-    /// Of two sunrises with the same tithi the first counts, but an Ekadashi
-    /// fast is kept on the second.
+    /// Of two days with the same tithi the first counts, but an Ekadashi fast,
+    /// which goes by sunrise, is kept on the second.
     fn is_the_day_of(
         &self,
         tithi: Tithi,
@@ -250,23 +253,24 @@ impl TithiInstanceGenerator {
         date: NaiveDate,
         location: &Location,
     ) -> Result<bool> {
-        if tithi.day_in_paksha() == EKADASHI {
-            return Ok(self.tithi_days_after(date, 1, location)? != Some(tithi));
+        if tithi.day_in_paksha() == EKADASHI && rule.time == TithiTime::Sunrise {
+            return Ok(self.tithi_days_after(date, 1, rule.time, location)? != Some(tithi));
         }
         let is_series_start = self.conversion_service.gregorian_to_bs(date)? == rule.anchor;
-        Ok(is_series_start || self.tithi_days_after(date, -1, location)? != Some(tithi))
+        Ok(is_series_start || self.tithi_days_after(date, -1, rule.time, location)? != Some(tithi))
     }
 
     fn tithi_days_after(
         &self,
         date: NaiveDate,
         days: i64,
+        time: TithiTime,
         location: &Location,
     ) -> Result<Option<Tithi>> {
         date.checked_add_signed(Duration::days(days))
             .map(|day| {
                 self.astronomical_service
-                    .calculate_tithi_for_date(day, location)
+                    .tithi_of_day_at(day, time, location)
             })
             .transpose()
     }

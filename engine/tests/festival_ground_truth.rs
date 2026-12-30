@@ -5,16 +5,15 @@
 // Rastriya Panchangam. They are not calculated by the engine. `None` means no
 // day was published.
 //
-// A rule selects the lunar month and the sunrise tithi, or the day the tithi
-// begins when no sunrise has it, and gives one day without X-TAKE=FIRST. The days where that is
-// not how the festival is kept are listed below by reason, so that a new
-// difference fails the test.
+// A rule selects the lunar month and the tithi at sunrise, or at the time of day
+// the festival is kept by. When that moment misses the tithi, it gives the day
+// the tithi begins after. It gives one day without X-TAKE=FIRST.
 
 use chrono::Duration;
 use yorion_engine::core_api::CalendarEngine;
 use yorion_engine::domain::bs_date::{BsDate, BsMonth};
 use yorion_engine::domain::event::{CalendarVersion, EventInstance};
-use yorion_engine::domain::recurrence::TithiRecurrenceRule;
+use yorion_engine::domain::recurrence::{TithiRecurrenceRule, TithiTime};
 use yorion_engine::domain::tithi::{Location, Tithi};
 
 const FIRST_YEAR: u16 = 2079;
@@ -74,9 +73,26 @@ const FESTIVALS: &[Festival] = &[
     Festival { name: "Hanuman Jayanti", tithi: Tithi::Purnima, lunar_month: BsMonth::Chaitra, kept_in_adhik: false, published: [Some((1, 3)), None, Some((1, 11)), Some((12, 19)), None] },
 ];
 
-/// Kept while the tithi runs at midday, in the evening or at midnight, which was
-/// the day before the sunrise that carries it.
-const KEPT_THE_DAY_BEFORE: &[(&str, u16)] = &[
+/// Festivals that go by another time of day than sunrise.
+const KEPT_BY: &[(&str, TithiTime)] = &[
+    ("Krishnashtami", TithiTime::Midnight),
+    ("Ganesh Chaturthi", TithiTime::Midday),
+    ("Rishi Panchami", TithiTime::Midday),
+    ("Kojagrat Purnima", TithiTime::Midnight),
+    ("Lakshmi Puja", TithiTime::Evening),
+    ("Maha Shivaratri", TithiTime::Midnight),
+    ("Ghode Jatra", TithiTime::Midday),
+];
+
+fn time_of(festival: &Festival) -> TithiTime {
+    KEPT_BY
+        .iter()
+        .find(|(name, _)| *name == festival.name)
+        .map_or(TithiTime::Sunrise, |(_, time)| *time)
+}
+
+/// The years in which going by sunrise would give the day after the published one.
+const SUNRISE_IS_A_DAY_LATE: &[(&str, u16)] = &[
     ("Krishnashtami", 2080),
     ("Krishnashtami", 2081),
     ("Ganesh Chaturthi", 2080),
@@ -100,6 +116,7 @@ fn rule_for(festival: &Festival) -> TithiRecurrenceRule {
         .with_by_lunar_month(vec![festival.lunar_month])
         .with_skip_adhik(!festival.kept_in_adhik)
         .with_take_first(festival.kept_in_adhik)
+        .with_time(time_of(festival))
 }
 
 fn expand(engine: &CalendarEngine, rule: &TithiRecurrenceRule, last_year: u16) -> Vec<EventInstance> {
@@ -116,8 +133,10 @@ fn expand(engine: &CalendarEngine, rule: &TithiRecurrenceRule, last_year: u16) -
         .unwrap()
 }
 
-#[test]
-fn rules_give_the_published_festival_days() {
+fn assert_published_days(
+    rule_for: impl Fn(&Festival) -> TithiRecurrenceRule,
+    a_day_late: &[(&str, u16)],
+) {
     let engine = CalendarEngine::new();
     let mut problems = Vec::new();
 
@@ -132,9 +151,7 @@ fn rules_give_the_published_festival_days() {
             let published = engine
                 .bs_to_gregorian(BsDate::new(year, month, day).unwrap())
                 .unwrap();
-            let is_listed = |list: &[(&str, u16)]| list.contains(&(festival.name, year));
-
-            let expected = if is_listed(KEPT_THE_DAY_BEFORE) {
+            let expected = if a_day_late.contains(&(festival.name, year)) {
                 published + Duration::days(1)
             } else {
                 published
@@ -158,6 +175,17 @@ fn rules_give_the_published_festival_days() {
 }
 
 #[test]
+fn rules_give_the_published_festival_days() {
+    assert_published_days(rule_for, &[]);
+}
+
+#[test]
+fn a_rule_without_a_time_goes_by_sunrise() {
+    let by_sunrise = |festival: &Festival| rule_for(festival).with_time(TithiTime::Sunrise);
+    assert_published_days(by_sunrise, SUNRISE_IS_A_DAY_LATE);
+}
+
+#[test]
 fn a_festival_is_given_once_every_lunar_year() {
     let engine = CalendarEngine::new();
 
@@ -168,4 +196,17 @@ fn a_festival_is_given_once_every_lunar_year() {
             assert!((320..400).contains(&gap), "{}: {} and {}", festival.name, pair[0].ad_date, pair[1].ad_date);
         }
     }
+}
+
+/// Neither night of Krishna Ashtami had it at midnight in BS 2082 and 2083: it
+/// began after one and ended before the next. Nepal kept the day after.
+#[test]
+fn a_tithi_that_misses_midnight_is_kept_on_the_day_that_has_it_from_sunrise() {
+    let engine = CalendarEngine::new();
+    let krishnashtami = FESTIVALS.iter().find(|f| f.name == "Krishnashtami").unwrap();
+    let days: Vec<_> = expand(&engine, &rule_for(krishnashtami), 2083)
+        .iter()
+        .map(|instance| instance.ad_date.to_string())
+        .collect();
+    assert_eq!(days[3..], ["2025-08-16", "2026-09-04"]);
 }

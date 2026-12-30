@@ -1,3 +1,4 @@
+use crate::domain::recurrence::TithiTime;
 use crate::domain::tithi::{Location, Paksha, Tithi};
 use crate::domain::zodiac::{DailyAstroInfo, Karana, Nakshatra, Yoga, ZodiacSign};
 use crate::error::{BsCalendarError, Result};
@@ -29,6 +30,9 @@ const MEAN_ELONGATION_RATE: f64 = 12.19;
 const ELONGATION_TOLERANCE_DEG: f64 = 1e-6;
 
 const MAX_ELONGATION_SEARCH_STEPS: usize = 50;
+
+/// The middle of pradosha, the first part of the night, which evening rites go by.
+const EVENING_AFTER_SUNSET: chrono::Duration = chrono::Duration::minutes(72);
 
 /// Normalize an angle in degrees to the range [0, 360).
 fn normalize_degrees(deg: f64) -> f64 {
@@ -221,15 +225,72 @@ impl AstronomicalService {
             }
         }
 
+        self.calculated_tithi(date_time, location).map(|tithi| (tithi, false))
+    }
+
+    fn calculated_tithi(&self, date_time: DateTime<Utc>, location: &Location) -> Result<Tithi> {
         let jd = self.get_julian_day(date_time);
         let diff = self.elongation(jd, LongitudeModel::for_location(location));
 
         let tithi_index = (diff / 12.0).floor() as u8 + 1;
 
         if tithi_index <= 15 {
-            Tithi::from_paksha_day(Paksha::Shukla, tithi_index).map(|t| (t, false))
+            Tithi::from_paksha_day(Paksha::Shukla, tithi_index)
         } else {
-            Tithi::from_paksha_day(Paksha::Krishna, tithi_index - 15).map(|t| (t, false))
+            Tithi::from_paksha_day(Paksha::Krishna, tithi_index - 15)
+        }
+    }
+
+    /// The instant on `date` that `time` stands for.
+    pub fn instant_of(
+        &self,
+        date: NaiveDate,
+        time: TithiTime,
+        location: &Location,
+    ) -> Result<DateTime<Utc>> {
+        let offset = chrono::FixedOffset::east_opt(location.timezone_offset_mins * 60)
+            .expect("timezone_offset_mins is within ±24h");
+        let in_utc = |day: NaiveDate, local: NaiveTime| {
+            day.and_time(local)
+                .and_local_timezone(offset)
+                .single()
+                .expect("a fixed offset has no ambiguous times")
+                .with_timezone(&Utc)
+        };
+
+        let sunrise = in_utc(date, self.get_sunrise(date, location)?);
+        if time == TithiTime::Sunrise {
+            return Ok(sunrise);
+        }
+        let sunset = in_utc(date, self.get_sunset(date, location)?);
+        let daylight = sunset - sunrise;
+        Ok(match time {
+            TithiTime::Sunrise => sunrise,
+            TithiTime::Midday => sunrise + daylight / 2,
+            TithiTime::Afternoon => sunrise + daylight * 7 / 10,
+            TithiTime::Evening => sunset + EVENING_AFTER_SUNSET,
+            TithiTime::Midnight => {
+                let tomorrow = date + chrono::Duration::days(1);
+                let next_sunrise = in_utc(tomorrow, self.get_sunrise(tomorrow, location)?);
+                sunset + (next_sunrise - sunset) / 2
+            }
+        })
+    }
+
+    /// The tithi that counts for `date` when it is read at `time`.
+    ///
+    /// The corrections are of the sunrise tithi, so another time does not take
+    /// them.
+    pub fn tithi_of_day_at(
+        &self,
+        date: NaiveDate,
+        time: TithiTime,
+        location: &Location,
+    ) -> Result<Tithi> {
+        let instant = self.instant_of(date, time, location)?;
+        match time {
+            TithiTime::Sunrise => self.calculate_tithi_with_location(instant, location),
+            _ => self.calculated_tithi(instant, location),
         }
     }
 

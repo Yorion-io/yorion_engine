@@ -8,4 +8,4 @@ pub use ad_rules::AdRecurrenceRule;
 pub use bs_rules::{BsFrequency, BsRecurrenceRule};
 pub use recurrence_enum::Recurrence;
 pub use rrule_parser::RRuleParser;
-pub use tithi_rules::TithiRecurrenceRule;
+pub use tithi_rules::{TithiRecurrenceRule, TithiTime};

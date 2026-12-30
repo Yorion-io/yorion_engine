@@ -253,6 +253,17 @@ impl Tithi {
             .unwrap_or_else(|_| unreachable!("a day in a paksha is always 1..=15"))
     }
 
+    /// The tithi before this one; Shukla Pratipada follows Amavasya.
+    pub fn previous(self) -> Self {
+        let (paksha, day) = match (self.paksha(), self.day_in_paksha()) {
+            (paksha, day @ 2..) => (paksha, day - 1),
+            (Paksha::Shukla, _) => (Paksha::Krishna, 15),
+            (Paksha::Krishna, _) => (Paksha::Shukla, 15),
+        };
+        Self::from_paksha_day(paksha, day)
+            .unwrap_or_else(|_| unreachable!("a day in a paksha is always 1..=15"))
+    }
+
     /// Create tithi from paksha and day number
     pub fn from_paksha_day(paksha: Paksha, day: u8) -> Result<Self> {
         if !(1..=15).contains(&day) {

@@ -2,7 +2,7 @@
 
 > A platform- and language-agnostic recurrence rule format for the Bikram Sambat (BS) calendar and the Hindu panchanga (lunar tithi) cycle.
 >
-> Status: **Stable** · Spec version: **2.0** · Last updated: 2026-06-05
+> Status: **Stable** · Spec version: **2.1** · Last updated: 2026-12-31
 
 ---
 
@@ -79,7 +79,7 @@ value       = 1*( %x20-3A / %x3C-7E )  ; any printable char except ";" (%x3B)
 ; Standard RFC 5545 parameters recognized by this spec:
 ;   FREQ, DTSTART, INTERVAL, COUNT, UNTIL, BYMONTH, BYMONTHDAY, BYDAY
 ; Extension parameters defined here:
-;   X-CALENDAR, X-TITHI, X-PAKSHA, X-BYLUNARMONTH, X-SKIPADHIK, X-TAKE
+;   X-CALENDAR, X-TITHI, X-PAKSHA, X-BYLUNARMONTH, X-SKIPADHIK, X-TAKE, X-TITHITIME
 
 freq        = "DAILY" / "WEEKLY" / "MONTHLY" / "YEARLY"
 bsdate      = 4DIGIT 2DIGIT 2DIGIT     ; YYYYMMDD, interpreted as a BS date
@@ -224,7 +224,7 @@ Given the anchor and `FREQ`/`INTERVAL`, candidate BS dates are generated on the 
 The PANCHANGA family expresses recurrence on the **lunar** day cycle — "every Ekadashi", "every Purnima", "Shukla Chaturdashi in Kartik". It is selected by `X-CALENDAR=PANCHANGA` (§3). Within the family, `X-TITHI` is **REQUIRED** — it carries *which* tithi names recur, but it is no longer the family *detector*.
 
 **Required:** `X-CALENDAR=PANCHANGA`, `X-TITHI`, `DTSTART`.
-**Optional:** `X-PAKSHA`, `BYMONTH`, `X-BYLUNARMONTH`, `X-SKIPADHIK`, `X-TAKE`, `COUNT`, `UNTIL`. (`FREQ` ignored — see §4.1.)
+**Optional:** `X-PAKSHA`, `BYMONTH`, `X-BYLUNARMONTH`, `X-SKIPADHIK`, `X-TAKE`, `X-TITHITIME`, `COUNT`, `UNTIL`. (`FREQ` ignored — see §4.1.)
 
 ### 6.1 X-TITHI
 
@@ -332,6 +332,31 @@ Names are matched **case-insensitively** after trimming. Three forms are accepte
 
 ---
 
+### 6.7 X-TITHITIME
+
+`X-TITHITIME = "SUNRISE" | "MIDDAY" | "AFTERNOON" | "EVENING" | "MIDNIGHT"` (case-insensitive). OPTIONAL, PANCHANGA family only. Added in v2.1.
+
+The moment of each day whose tithi counts. **Default is `SUNRISE`** when the parameter is absent. Most rites go by sunrise; some festivals are kept while their tithi runs at another time of day.
+
+| Value | Moment, at the reference location | Kept by it |
+|---|---|---|
+| `SUNRISE` | sunrise | most festivals, fasts and birthdays |
+| `MIDDAY` | halfway from sunrise to sunset | Ganesh Chaturthi, Rishi Panchami, Ghode Jatra |
+| `AFTERNOON` | seven tenths of the way from sunrise to sunset | yearly rites that go by the afternoon |
+| `EVENING` | 72 minutes after sunset, the middle of pradosha | Lakshmi Puja |
+| `MIDNIGHT` | halfway from sunset to the next sunrise; the night belongs to the day before it | Krishna Janmashtami, Maha Shivaratri, Kojagrat Purnima |
+
+A tithi still has exactly one day:
+
+- When that moment finds it on **two** days, the first counts. (Ekadashi takes the second only when the rule goes by sunrise.)
+- When that moment finds it on **neither** day, a rule that goes by sunrise, midday or afternoon gives the day the tithi begins. One that goes by the evening or midnight gives the day after, which has the tithi from sunrise.
+
+```
+X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20810101;X-TITHI=AMAVASYA;X-BYLUNARMONTH=7;X-SKIPADHIK=TRUE;X-TITHITIME=EVENING
+```
+
+Any other value MUST be rejected with code V12 (§11). A v2.0 consumer ignores the parameter and goes by sunrise, which can be a day late; producers SHOULD check what the consumer supports.
+
 ## 7. Canonical serialization
 
 When **producing** a BS-RRULE, implementations SHOULD emit parameters in this order so that output is stable and diff-friendly. Parsers MUST NOT require it.
@@ -345,7 +370,7 @@ X-CALENDAR=BS ; FREQ ; DTSTART ; [INTERVAL] ; [COUNT] ; [UNTIL] ; [BYMONTH] ; [B
 
 **PANCHANGA family:**
 ```
-X-CALENDAR=PANCHANGA ; FREQ=MONTHLY ; DTSTART ; X-TITHI ; [X-PAKSHA] ; [COUNT] ; [UNTIL] ; [BYMONTH] ; [X-BYLUNARMONTH] ; X-SKIPADHIK ; [X-TAKE]
+X-CALENDAR=PANCHANGA ; FREQ=MONTHLY ; DTSTART ; X-TITHI ; [X-PAKSHA] ; [COUNT] ; [UNTIL] ; [BYMONTH] ; [X-BYLUNARMONTH] ; X-SKIPADHIK ; [X-TAKE] ; [X-TITHITIME]
 ```
 
 Producer conventions:
@@ -442,6 +467,7 @@ A conformant parser MUST reject a BS-RRULE when:
 - **V9** — family is PANCHANGA and `X-TITHI` is missing, empty, or contains an unrecognized name (§6.1, §6.5).
 - **V10** — `X-PAKSHA` is present with a value other than `SHUKLA`/`KRISHNA` (§6.2).
 - **V11** — `X-TAKE` is present with a value other than `FIRST` (§6.5).
+- **V12** — `X-TITHITIME` is present with a value that names no time of day (§6.7).
 
 A parser SHOULD warn (but MAY accept) when:
 
@@ -517,12 +543,15 @@ A conformant implementation SHOULD pass these. `→` denotes the detected family
 | 19 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20730101;X-TITHI=SHUKLADASHAMI;X-PAKSHA=SHUKLA;BYMONTH=6,7;X-SKIPADHIK=TRUE;X-TAKE=FIRST` | → PANCHANGA, take_first = **true** |
 | 20 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20810101;X-TITHI=EKADASHI;X-TAKE=LAST` | ✗ V11 — invalid X-TAKE value |
 | 21 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20810101;X-TITHI=EKADASHI;X-TAKE=first` | → PANCHANGA, take_first = **true** (case-insensitive) |
+| 22 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20810101;X-TITHI=AMAVASYA;X-TITHITIME=evening` | → PANCHANGA, time = **evening** (case-insensitive) |
+| 23 | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20810101;X-TITHI=AMAVASYA;X-TITHITIME=DUSK` | ✗ V12 — invalid X-TITHITIME value |
 
 ---
 
 ## 14. Versioning
 
-- This is **BS-RRULE v2.0**.
+- This is **BS-RRULE v2.1**.
+- **v2.1 is a MINOR bump from v2.0**: it adds the optional `X-TITHITIME` (§6.7). Rules without it mean what they meant before.
 - **v2.0 is a MAJOR bump from v1.0** (§0). It changes family detection from a precedence ladder to a single `X-CALENDAR` switch, adds the `PANCHANGA` and `AD` values to `X-CALENDAR`, renames the lunar family `TITHI` → `PANCHANGA`, and moves `X-CALENDAR` to the front of the canonical order. These are all breaking changes to detection/serialization, hence the major version.
 - **Compatibility:** v2.0 parsers MUST accept legacy v1.0 lunar rules (`X-TITHI` with `X-CALENDAR=BS` or absent) and resolve them to PANCHANGA (§3 Rule D1). No migration of persisted RRULE strings is required.
 - New optional `X-` parameters MAY be added in minor versions without breaking parsers (unknown `X-` params SHOULD be ignored by consumers, except where they trigger family detection).
@@ -538,9 +567,9 @@ To build a conformant implementation from scratch:
 - [ ] **Tokenizer** — split on `;`, then first `=`; uppercase keys; trim; ignore empty segments; reject params without `=`.
 - [ ] **Family detector** — switch on `X-CALENDAR` (§3): PANCHANGA → PANCHANGA, BS → BS, AD/absent → AD; with the legacy fallback (X-TITHI + X-CALENDAR=BS/absent → PANCHANGA).
 - [ ] **BS parser** — require FREQ + DTSTART; parse optional INTERVAL/COUNT/UNTIL/BYMONTH/BYMONTHDAY/BYDAY.
-- [ ] **PANCHANGA parser** — require X-TITHI + DTSTART; parse X-PAKSHA/BYMONTH/X-BYLUNARMONTH/X-SKIPADHIK (default TRUE)/X-TAKE (FIRST only; reject others with V11).
+- [ ] **PANCHANGA parser** — require X-TITHI + DTSTART; parse X-PAKSHA/BYMONTH/X-BYLUNARMONTH/X-SKIPADHIK (default TRUE)/X-TAKE (FIRST only; reject others with V11)/X-TITHITIME (default SUNRISE; reject unknown values with V12).
 - [ ] **Tithi name table** — accept all three name forms (§6.5), case-insensitive.
-- [ ] **Validator** — enforce V1–V11 (§11).
+- [ ] **Validator** — enforce V1–V12 (§11).
 - [ ] **Producer** — emit canonical order (§7) with X-CALENDAR first; omit INTERVAL=1; uppercase tithi names; emit X-CALENDAR=BS for BS and X-CALENDAR=PANCHANGA for PANCHANGA.
 - [ ] **Conversion source** — document BS data range, source/version, and tithi reference location (§9).
 - [ ] **Test vectors** — pass §13 / `bs-rrule-test-vectors.json`.

@@ -96,10 +96,10 @@ A tithi recurrence gives every tithi exactly one day, as the official panchanga 
 
 `get_tithi` still names the sunrise tithi, so a skipped tithi is no day's `get_tithi`.
 
-Two observances follow another time of day, and their day can differ from the engine's:
+A rule can name another time of day with `X-TITHITIME` (see the BS-RRULE specification, §6.7). The corrections in `tithi_exceptions.csv` are of the sunrise tithi, so they are not used for it. Two observances need it:
 
 - **Purnima fasts** go by the evening. In the published calendars of BS 2078–2083 about four in ten are marked on the day before the sunrise Purnima.
-- **Death anniversaries:** shraddha follows the tithi current at midday or in the afternoon, which on about a quarter to a third of days is not the sunrise tithi. The engine goes by sunrise, so its day can be one later than the panchanga's.
+- **Death anniversaries:** shraddha follows the tithi current at midday or in the afternoon, which on about a quarter to a third of days is not the sunrise tithi. A rule that goes by sunrise can be a day later than the panchanga's.
 
 Source: `services/astronomical.rs:138–149`, `services/instance_generator.rs:493–502`.
 

@@ -13,6 +13,7 @@ All notable changes to `yorion_engine` are documented here.
 - `CalendarEngine::get_daily_panchanga` — daily astro info plus sunrise/sunset in a single pass.
 - `TITHI_VERIFIED_THROUGH_BS` constant documenting that tithi accuracy is almanac-verified only through BS 2083.
 - Build-time and test-time invariants that each year's month lengths sum to its anchor gap.
+- **`X-TITHITIME`** — a tithi rule can go by midday, the afternoon, the evening or midnight instead of sunrise (`TithiTime`, `TithiRecurrenceRule::with_time`). With it, Laxmi Puja, Maha Shivaratri, Kojagrat Purnima, Krishna Janmashtami, Ganesh Chaturthi, Rishi Panchami and Ghode Jatra fall on their published day in every year of BS 2079–2083. Rules without it still go by sunrise.
 
 ### Changed
 - Tithis, the other panchanga values, tithi end times and lunar months for Nepal are calculated by the **Surya Siddhanta**, the method the official panchanga is made with. End times match the official BS 2083 panchanga to the minute, and the correction table shrinks from 176 rows to 9.
