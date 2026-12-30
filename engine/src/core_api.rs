@@ -227,7 +227,8 @@ impl CalendarEngine {
         location: &Location,
     ) -> Result<chrono::DateTime<chrono::Utc>> {
         let sunrise_dt = self.local_sunrise_utc(date, location)?;
-        self.astronomical_service.find_tithi_end(sunrise_dt)
+        self.astronomical_service
+            .find_tithi_end_at_location(sunrise_dt, location)
     }
 
     /// Get comprehensive astronomical info for a specific Gregorian date

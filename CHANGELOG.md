@@ -15,6 +15,7 @@ All notable changes to `yorion_engine` are documented here.
 - Build-time and test-time invariants that each year's month lengths sum to its anchor gap.
 
 ### Changed
+- Tithis, the other panchanga values, tithi end times and lunar months for Nepal are calculated by the **Surya Siddhanta**, the method the official panchanga is made with. End times match the official BS 2083 panchanga to the minute, and the correction table shrinks from 176 rows to 9.
 - Ayanamsa is now the **computed Lahiri (Chitrapaksha)** value (linear drift from the J2000.0 epoch) instead of a fixed 24.0°, fixing zodiac/nakshatra misassignment near boundaries.
 - BS year lookup is now O(1) (index into a contiguous table) instead of a linear scan.
 - Unbounded recurrence expansion now returns `BsCalendarError::InstanceLimitExceeded` at the 10,000-occurrence safety cap instead of silently truncating.
@@ -23,6 +24,9 @@ All notable changes to `yorion_engine` are documented here.
 - Tithis now match the published Nepali calendar on every day of BS 2079–2083: 34 days of 2083 and 16 of 2079–2081 were a day off, and 42 days of 2080–2082 were in the wrong paksha.
 - BS 2083 holidays follow the list published as of December 2026, and the days called only "Public Holiday" have their names.
 - `X-BYLUNARMONTH` names months as the official panchanga does, full moon to full moon: the dark half of a month comes before its bright half. Adhik months are recognised reliably, checked against every paksha of the official panchanga for BS 2082 and 2083.
+- `X-TAKE=FIRST` with a lunar month no longer drops a yearly Chaitra occurrence when two fall in one BS year.
+- A kshaya lunar month, as in the winter of BS 2085, no longer leaves a whole month of yearly tithi rules without a date.
+- Every tithi in a repeat has exactly one day. "Every Purnima" no longer misses a month whose Purnima falls between two sunrises (it gives the day the tithi begins) and no longer gives two days when it covers two (the first day; for Ekadashi the second).
 - The new-moon search no longer jumps over a new moon.
 - `COUNT` and `X-TAKE=FIRST` count from `DTSTART` whatever window is asked for, nothing before `DTSTART` is returned, and rules on day 31 or 32 no longer lose dates.
 - A Krishna-qualified tithi name such as `KRISHNA ASHTAMI` matches only the dark half without `X-PAKSHA`.

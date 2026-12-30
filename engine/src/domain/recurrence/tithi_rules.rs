@@ -34,7 +34,8 @@ pub struct TithiRecurrenceRule {
     /// Skip occurrences in Adhik (Extra) months
     pub skip_adhik: bool,
 
-    /// Within each yearly cycle, keep only the first qualifying occurrence.
+    /// Within each yearly cycle, keep only the first qualifying occurrence. The
+    /// cycle is the BS year, or runs around the lunar month when the rule names one.
     /// Used for festivals like Bijaya Dashami where BYMONTH=6,7 would otherwise
     /// yield two hits per year — X-TAKE=FIRST keeps only the earliest one.
     pub take_first: bool,
@@ -121,7 +122,7 @@ impl TithiRecurrenceRule {
         self
     }
 
-    /// Within each BS year, keep only the first qualifying occurrence.
+    /// Within each yearly cycle, keep only the first qualifying occurrence.
     pub fn with_take_first(mut self, take_first: bool) -> Self {
         self.take_first = take_first;
         self

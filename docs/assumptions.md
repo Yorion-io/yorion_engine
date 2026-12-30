@@ -14,7 +14,11 @@ Source: `data/bs_calendar_data.json`, embedded at compile time via `build.rs`.
 
 ### 1.2 Month lengths are tabular, not formulaic
 
-There is no mathematical formula for BS month lengths. They vary year to year (typically 29–32 days) based on official government publication. The library treats the embedded table as ground truth. Any error in the table propagates silently into every conversion, recurrence, and astronomical calculation.
+They vary from year to year (29–32 days). The library treats the embedded table as ground truth, and any error in it propagates into every conversion and recurrence.
+
+Through **BS 2083** the table is the published calendar. A Surya Siddhanta calculation of the sankrantis reproduces 1,293 of those 1,308 month starts; the rest differ by one day, nearly all with the sankranti within half an hour of the deciding moment. The rule is: a month starts on the day of its sankranti, counted from solar midnight, except that Shrawan starts the day before when the sankranti falls before sunrise, and Magh the day after when it falls after sunset.
+
+**From BS 2084 the table is a projection.** The official panchanga of a year is published shortly before it starts. The same calculation disagrees with 64 of the 204 projected month starts of 2084–2100, so expect the lengths to change, and treat BS dates past 2083 as provisional (`is_official = false` on generated instances).
 
 ### 1.3 BS year ≈ AD year + 57
 
@@ -24,7 +28,7 @@ Source: `services/conversion.rs:35`.
 
 ### 1.4 BYMONTHDAY=32 is the last-day sentinel
 
-A recurrence rule of `BYMONTHDAY=32` is interpreted as "the last day of every month" because BS months never have 32 days. The value is clamped to the actual month length at expansion time. This convention is intentional but not part of the RFC 5545 standard.
+A recurrence rule of `BYMONTHDAY=32` is interpreted as "the last day of every month" because no BS month has more than 32 days. The value is clamped to the actual month length at expansion time. This convention is intentional but not part of the RFC 5545 standard.
 
 Source: `services/instance_generator.rs:265`.
 
@@ -70,9 +74,9 @@ Source: `services/astronomical.rs:266–313`.
 
 ### 2.5 Planetary positions from VSOP87 (Sun) and ELP-2000/82 (Moon)
 
-The `astro` crate implements these theories. VSOP87 is accurate to ~1 arcsecond for the Sun over the period AD 1900–2100. ELP-2000/82 is accurate to ~10 arcseconds for the Moon. Tithi assignment near a boundary (where the elongation is close to a multiple of 12°) can differ by ±1 tithi from a reference calendar using higher-precision ephemeredes.
+These are used for locations that do **not** follow Nepal's calendar. Where `follow_nepal_social_calendar` is set, §2.8 applies.
 
-This is the primary source of astronomical discrepancy with published Panchanga sources. The tithi override system (§6) exists to paper over these discrepancies for known dates.
+The `astro` crate implements these theories. VSOP87 is accurate to ~1 arcsecond for the Sun over the period AD 1900–2100. ELP-2000/82 is accurate to ~10 arcseconds for the Moon. Tithi assignment near a boundary (where the elongation is close to a multiple of 12°) can differ by ±1 tithi from a reference calendar using higher-precision ephemeredes.
 
 ### 2.6 All astronomical calculations use noon UTC as the reference moment for zodiac/nakshatra
 
@@ -84,11 +88,32 @@ Source: `core_api.rs:103, 110, 117`.
 
 The tithi assigned to a calendar day is the tithi active at the moment of **local sunrise** at the given location. This is the standard Hindu calendar convention. If a tithi begins or ends during daylight hours, only the sunrise-tithi is recorded for that day.
 
-Consequences:
-- **A3 — Tithi Vriddhi (tithi spans two sunrises):** A tithi that is active at two consecutive sunrises produces two instances in a tithi recurrence. Both days are correct.
-- **A4 — Tithi Kshaya (tithi skips a sunrise):** A tithi that is not active at any sunrise in a lunar month produces zero instances. No error is raised; the occurrence is simply absent.
+A tithi recurrence gives every tithi exactly one day, as the official panchanga does:
+
+- **Normally** the day whose sunrise it is current at.
+- **A4 — Tithi Kshaya (no sunrise has it):** the day the tithi begins; the instance carries the skipped tithi. The BS 2083 panchanga prints Navami Shraddha on 4 October 2026, whose sunrise tithi is Ashtami.
+- **A3 — Tithi Vriddhi (two sunrises have it):** the first day, but the second for Ekadashi. The same panchanga prints Ekadashi for 19 and 20 Falgun and Vijaya Ekadashi on the 20th. A series that starts on the second day keeps that day.
+
+`get_tithi` still names the sunrise tithi, so a skipped tithi is no day's `get_tithi`.
+
+Two observances follow another time of day, and their day can differ from the engine's:
+
+- **Purnima fasts** go by the evening. In the published calendars of BS 2078–2083 about four in ten are marked on the day before the sunrise Purnima.
+- **Death anniversaries:** shraddha follows the tithi current at midday or in the afternoon, which on about a quarter to a third of days is not the sunrise tithi. The engine goes by sunrise, so its day can be one later than the panchanga's.
 
 Source: `services/astronomical.rs:138–149`, `services/instance_generator.rs:493–502`.
+
+### 2.8 Nepal's calendar is calculated by the Surya Siddhanta
+
+The Nepal Panchanga Nirnayak Vikas Samiti requires the panchanga section of every almanac to be calculated by the Saura method (सौरोक्त पद्धति; notices for BS 2083 and 2084). Where a location sets `follow_nepal_social_calendar`, the tithi, nakshatra, yoga, karana, sun and moon signs, tithi end times and lunar months all come from it. Modern positions put a tithi's end up to several hours elsewhere, which changes the sunrise tithi on about one day in ten.
+
+The constants are the text's, with one traditional correction: the moon's apogee makes 488,199 turns in an age instead of 488,203. With it, the calculated end times equal the printed ones of the official BS 2083 panchanga to the minute; without it they are up to 16 minutes off. The published tithis of BS 2068, 2072, 2076, 2078, 2081, 2082 and 2083 are reproduced on every day without any correction.
+
+Sunrise is still the modern one (§2.7), about three minutes before the printed time. Moving it by more than a minute either way makes the match with the published tithis worse.
+
+`get_sun_zodiac`, `get_moon_zodiac`, `get_nakshatra`, `get_yoga` and `get_karana`, which take no location, keep modern positions at noon UTC. Use `get_daily_astro_info` for Nepal's values.
+
+Source: `services/surya_siddhanta.rs`, `tests/official_panchanga.rs`.
 
 ---
 
@@ -138,7 +163,7 @@ Source: `domain/tithi.rs:341–357`, `domain/recurrence/tithi_rules.rs:68–79`.
 
 ### 4.5 Lunar month and adhik detection work per lunation and are cached
 
-`lunation_containing()` finds the new moons on both sides of an instant. The lunation is numbered by the sun's sidereal sign at its first new moon and is adhik when the sun is in the same sign at both. `TithiInstanceGenerator` names the lunar month from it as Nepal's panchanga does (purnimanta): the bright half carries the lunation's number, the dark half the next month's, and an adhik lunation keeps its own number for both halves (`bs-rrule-spec.md` §6.3). The lunation is reused until a day falls outside it.
+`lunation_containing()` finds the new moons on both sides of an instant. The lunation is numbered by the sun's sidereal sign at its first new moon and is adhik when the sun is in the same sign at both. When the sun enters two signs in between (kshaya), the lunation answers to both months. `TithiInstanceGenerator` names the lunar month from it as Nepal's panchanga does (purnimanta): the bright half carries the lunation's number, the dark half the next month's, and an adhik lunation keeps its own number for both halves (`bs-rrule-spec.md` §6.3). The lunation is reused until a day falls outside it.
 
 A day's lunation is looked up at the full moon its sunrise tithi belongs to (`mid_lunation_jd`), not at the sunrise instant. The sunrise tithi follows the published table where one exists, and next to a new moon the table and the computed new-moon instant can put the same sunrise on different sides of it.
 
@@ -176,21 +201,21 @@ Source: `services/instance_generator.rs:287–295`.
 
 ### 6.1 Purpose
 
-The astronomical tithi calculation (§2.2–2.5) disagrees with published Panchanga sources on specific dates. The override table records known discrepancies and forces the correct value.
+The calculated tithi (§2.8) disagrees with the published calendar on a few dates. The override table records known discrepancies and forces the correct value.
 
 ### 6.2 Source
 
 Overrides are loaded from `data/tithi_exceptions.csv` at compile time. The CSV has eight columns — `BS Date, AD Date, Published Tithi, Published Paksha, Published Tithi Day, Generated Tithi, Generated Paksha, Generated Tithi Day` — capturing both the published-almanac value and the engine's astronomical (Generated) value for each diverging date. The build script reads the `AD Date` and `Published Tithi` columns and generates a static Rust array `TITHI_OVERRIDES: [((i32, u8, u8), Tithi); N]` mapping the Gregorian date to the almanac tithi.
 
-As of the current data set there are **176 override entries**, covering dates where the engine's astronomical output differs from the official Nepali Panchanga.
+There are **9 entries**, all in BS 2079 and 2080. BS 2081, 2082 and 2083 need none.
 
 Source: `build.rs:166–222`, `adapters/static_overrides.rs`.
 
 ### 6.3 Coverage gap after BS 2083
 
-The reference almanac covers tithi data only through BS 2083 (AD ~2027) — the last reference file is `tests/data/calendar/calendar_2083.csv`, exposed as `core_api::TITHI_VERIFIED_THROUGH_BS`. Override entries beyond this date cannot be verified against an authoritative source. After BS 2083, tithi values come from the raw astronomical calculation with no correction applied.
+The reference almanac covers tithi data only through BS 2083 (AD ~2027) — the last reference file is `tests/data/calendar/calendar_2083.csv`, exposed as `core_api::TITHI_VERIFIED_THROUGH_BS`. Override entries beyond this date cannot be verified against an authoritative source. After BS 2083, tithi values come from the calculation alone, which has needed no correction since BS 2081. They stay marked provisional until checked.
 
-This gap is **not** closed automatically as time passes. It must be extended each year when a new official patro is published: add the new `calendar_20XX.csv`, regenerate `tithi_exceptions.csv` (`cargo run --example gen_tithi_exceptions`), and bump `TITHI_VERIFIED_THROUGH_BS`. See [CONTRIBUTING.md → Yearly maintenance](../CONTRIBUTING.md#yearly-maintenance-refreshing-tithi-data-when-a-new-almanac-is-published) for the full runbook. Note this is distinct from the BS↔AD conversion table, which already covers through BS 2100 and needs no yearly update.
+This gap is **not** closed automatically as time passes. It must be extended each year when a new official patro is published: add the new `calendar_20XX.csv`, regenerate `tithi_exceptions.csv` (`cargo run --example gen_tithi_exceptions`), and bump `TITHI_VERIFIED_THROUGH_BS`. See [CONTRIBUTING.md → Yearly maintenance](../CONTRIBUTING.md#yearly-maintenance-refreshing-tithi-data-when-a-new-almanac-is-published) for the full runbook. The month lengths of the new year must be checked in the same step (§1.2).
 
 ### 6.4 Override is checked before astronomical calculation
 

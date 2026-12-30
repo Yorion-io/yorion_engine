@@ -70,10 +70,10 @@ Two coverage limits that do **not** move together:
 
 | Layer | Covered through | Self-extending? |
 | --- | --- | --- |
-| BS ↔ AD conversion | BS 2100 | Yes, fixed table |
+| BS ↔ AD conversion | BS 2083 | Provisional table to BS 2100 |
 | Tithi (panchanga) accuracy | BS 2083 | **No, needs a yearly update** |
 
-Conversion is a fixed, validated table out to BS 2100. Tithi values are astronomical output corrected against the official Nepali Panchanga almanac, which currently stops at **BS 2083**. Past that year, tithis are raw astronomical output with no almanac correction.
+Conversion is a table out to BS 2100: the published calendar through **BS 2083**, and a projection after it, because Nepal publishes each year's month lengths shortly before the year starts. Tithis are calculated by the Surya Siddhanta, the method the official panchanga is made with, and checked against the published calendar through BS 2083. Later instances are marked provisional.
 
 There is exactly one recurring maintenance task: when a new official patro is published, add its reference almanac, regenerate the overrides, and bump `TITHI_VERIFIED_THROUGH_BS`. Full runbook in CONTRIBUTING.md. I am calling this out up front so it is a known quantity, not a surprise.
 

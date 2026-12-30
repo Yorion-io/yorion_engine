@@ -234,6 +234,12 @@ A non-empty, comma-separated list of tithi names. An occurrence is generated on 
 
 If any name in the list is unrecognized, the parser MUST reject the whole rule.
 
+**One day per tithi.** Each tithi has exactly one occurrence:
+
+- the day whose sunrise it is current at;
+- when no sunrise has it, the day it begins;
+- when two sunrises have it, the first of the two days, except an Ekadashi, which takes the second. If `DTSTART` is the second day, the series starts there.
+
 ### 6.2 X-PAKSHA
 
 `X-PAKSHA = "SHUKLA" / "KRISHNA"` (case-insensitive). OPTIONAL.
@@ -255,6 +261,7 @@ Lunar months are named as Nepal's published panchanga names them (purnimanta —
 - A lunation runs from one new moon to the next and is numbered by the sidereal sign the sun is in at its first new moon: Mesha → 1 (Baisakh) … Meena → 12 (Chaitra).
 - Its bright half (Shukla) carries that number. Its dark half (Krishna) carries the **next** month's number. A lunar month is therefore a Krishna paksha followed by a Shukla paksha: Kartik Krishna (Tihar) comes before Kartik Shukla (Chhath).
 - A lunation whose two new moons fall in the same sign is **adhik**. Both of its halves carry the lunation's own number, and `X-SKIPADHIK` (§6.4) decides whether they are kept.
+- A lunation in which the sun enters **two** signs (kshaya) stands for two months. Each half carries both names, so that a yearly rule for either month has an occurrence.
 
 ### 6.4 X-SKIPADHIK
 
@@ -271,15 +278,15 @@ Lunar months are named as Nepal's published panchanga names them (purnimanta —
 
 `X-TAKE = "FIRST"` (case-insensitive). OPTIONAL, PANCHANGA family only.
 
-When present with the value `FIRST`, within each BS **yearly** cycle the expander keeps only the **first** qualifying occurrence and discards all later occurrences in the same BS year.
+When present with the value `FIRST`, within each **yearly** cycle the expander keeps only the **first** qualifying occurrence and discards the later ones. The cycle is the BS year, unless `X-BYLUNARMONTH` is present: it then starts on the first day of the solar month two before the lowest listed lunar month. Lunar Chaitra falls on either side of 1 Baisakh, so a cycle cut there would drop one of two lunar years.
 
-**Use case — a tithi that is current at two sunrises.** A tithi longer than a day is the sunrise tithi on two consecutive days, so a rule meant for one festival day would give two. Bijaya Dashami (Dashain) is the Shukla Dashami of lunar Ashwin:
+**Use case — a festival kept in the adhik month.** Ganga Dashahara (Jestha Shukla Dashami) is kept in the adhik month when Jestha has one. Both months are allowed, and the first is taken:
 
 ```
-X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20730101;X-TITHI=SHUKLADASHAMI;X-PAKSHA=SHUKLA;X-BYLUNARMONTH=6;X-SKIPADHIK=TRUE;X-TAKE=FIRST
+X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20790101;X-TITHI=SHUKLADASHAMI;X-PAKSHA=SHUKLA;X-BYLUNARMONTH=2;X-SKIPADHIK=FALSE;X-TAKE=FIRST
 ```
 
-`X-TAKE=FIRST` keeps the first of the two days. "First" is the first of the BS year, whatever window the expander is asked for: a window that starts after it MUST NOT promote a later occurrence.
+"First" is the first of the yearly cycle, whatever window the expander is asked for: a window that starts after it MUST NOT promote a later occurrence. A rule that names one lunar month and skips adhik months has one occurrence a year already and does not need `X-TAKE`.
 
 `X-TAKE=FIRST` does not turn a solar `BYMONTH` range into a festival rule. The first Shukla Dashami inside solar Ashwin–Kartik is Bhadra's in years such as BS 2080 and 2083, a lunar month before Dashain; select the lunar month with `X-BYLUNARMONTH` instead.
 
@@ -470,7 +477,7 @@ All examples assume an anchor in BS year 2081.
 | Krishna Chaturdashi in Kartik (lunar m.7) | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20810101;X-TITHI=CHATURDASHI;X-PAKSHA=KRISHNA;X-BYLUNARMONTH=7;X-SKIPADHIK=TRUE` |
 | Ekadashi incl. adhik maas | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20810101;X-TITHI=EKADASHI;X-SKIPADHIK=FALSE` |
 | Either Ashtami or Navami | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20810101;X-TITHI=ASHTAMI,NAVAMI;X-SKIPADHIK=TRUE` |
-| Bijaya Dashami (Dashain) — Shukla Dashami of lunar Ashwin | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20730101;X-TITHI=SHUKLADASHAMI;X-PAKSHA=SHUKLA;X-BYLUNARMONTH=6;X-SKIPADHIK=TRUE;X-TAKE=FIRST` |
+| Bijaya Dashami (Dashain) — Shukla Dashami of lunar Ashwin | `X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20730101;X-TITHI=SHUKLADASHAMI;X-PAKSHA=SHUKLA;X-BYLUNARMONTH=6;X-SKIPADHIK=TRUE` |
 
 ### 12.3 AD family (RFC 5545 passthrough)
 

@@ -134,8 +134,8 @@
     },
     {
       "id": 20,
-      "intent": "Valid PANCHANGA rule — Shivaratri (BYMONTH filter)",
-      "input": "X-CALENDAR=PANCHANGA;X-TITHI=KRISHNA CHATURDASHI;X-PAKSHA=KRISHNA;DTSTART=20790101;BYMONTH=11;X-TAKE=FIRST",
+      "intent": "Valid PANCHANGA rule — Shivaratri (lunar month filter)",
+      "input": "X-CALENDAR=PANCHANGA;X-TITHI=KRISHNA CHATURDASHI;X-PAKSHA=KRISHNA;DTSTART=20790101;X-BYLUNARMONTH=11;X-TAKE=FIRST",
       "expected": {
         "outcome": "parse",
         "family": "PANCHANGA",

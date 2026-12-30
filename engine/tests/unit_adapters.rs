@@ -47,11 +47,10 @@ fn test_static_override_provider() {
     let provider = StaticTithiOverrideProvider::new();
     let kathmandu = Location::kathmandu();
 
-    // BS 2079-01-11 = AD 2022-04-24: the almanac lists Krishna Ashtami where the raw
-    // engine computes Krishna Navami, so it's pinned.
-    let date = NaiveDate::from_ymd_opt(2022, 4, 24).unwrap();
+    // BS 2080-07-09: published as Shukla Trayodashi, calculated as Shukla Dwadashi.
+    let date = NaiveDate::from_ymd_opt(2023, 10, 26).unwrap();
     let overridden = provider.get_override(date, &kathmandu);
-    assert_eq!(overridden, Some(Tithi::KrishnaAshtami));
+    assert_eq!(overridden, Some(Tithi::ShuklaTrayodashi));
 
     let date_none = NaiveDate::from_ymd_opt(2023, 1, 1).unwrap();
     assert!(provider.get_override(date_none, &kathmandu).is_none());

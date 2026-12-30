@@ -33,7 +33,7 @@ fn main() {
     let astro = AstronomicalService::new();
 
     let mut out = String::new();
-    out.push_str("BS Date,AD Date,Almanac Tithi,Almanac Paksha,Almanac Tithi Day,Generated Tithi,Generated Paksha,Generated Tithi Day\n");
+    out.push_str("BS Date,AD Date,Published Tithi,Published Paksha,Published Tithi Day,Generated Tithi,Generated Paksha,Generated Tithi Day\n");
 
     let mut rows = 0usize;
     let mut diverged = 0usize;
