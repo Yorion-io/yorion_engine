@@ -29,10 +29,12 @@ pub enum RRuleRejectReason {
     V10,
     /// V11 — `X-TAKE` is present with a value other than `FIRST`.
     V11,
+    /// V12 — `X-TITHITIME` is present with a value that names no time of day.
+    V12,
 }
 
 impl RRuleRejectReason {
-    /// The spec code (`"V1"`..`"V11"`).
+    /// The spec code (`"V1"`..`"V12"`).
     pub fn code(self) -> &'static str {
         match self {
             RRuleRejectReason::V1 => "V1",
@@ -46,6 +48,7 @@ impl RRuleRejectReason {
             RRuleRejectReason::V9 => "V9",
             RRuleRejectReason::V10 => "V10",
             RRuleRejectReason::V11 => "V11",
+            RRuleRejectReason::V12 => "V12",
         }
     }
 }

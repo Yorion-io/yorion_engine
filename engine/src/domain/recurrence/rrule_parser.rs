@@ -1,6 +1,6 @@
 use crate::domain::bs_date::{BsDate, BsMonth};
 use crate::domain::recurrence::{
-    AdRecurrenceRule, BsFrequency, BsRecurrenceRule, Recurrence, TithiRecurrenceRule,
+    AdRecurrenceRule, BsFrequency, BsRecurrenceRule, Recurrence, TithiRecurrenceRule, TithiTime,
 };
 use crate::domain::tithi::{Paksha, Tithi};
 use crate::error::{BsCalendarError, RRuleRejectReason, Result};
@@ -14,6 +14,7 @@ use std::collections::HashMap;
 /// - X-PAKSHA=SHUKLA|KRISHNA - Paksha filter
 /// - X-BYLUNARMONTH=<months> - Lunar month filter
 /// - X-SKIPADHIK=TRUE|FALSE - Skip adhik months
+/// - X-TITHITIME=SUNRISE|MIDDAY|AFTERNOON|EVENING|MIDNIGHT - The moment whose tithi counts
 pub struct RRuleParser;
 
 impl RRuleParser {
@@ -458,6 +459,11 @@ impl RRuleParser {
             by_lunar_month,
             skip_adhik,
             take_first,
+            time: params
+                .get("X-TITHITIME")
+                .map(|s| Self::parse_tithi_time(s))
+                .transpose()?
+                .unwrap_or_default(),
         })
     }
 
@@ -527,6 +533,10 @@ impl RRuleParser {
             parts.push("X-TAKE=FIRST".to_string());
         }
 
+        if rule.time != TithiTime::Sunrise {
+            parts.push(format!("X-TITHITIME={}", Self::tithi_time_to_string(rule.time)));
+        }
+
         parts.join(";")
     }
 
@@ -536,6 +546,30 @@ impl RRuleParser {
             BsFrequency::Weekly => "WEEKLY",
             BsFrequency::Monthly => "MONTHLY",
             BsFrequency::Yearly => "YEARLY",
+        }
+    }
+
+    fn parse_tithi_time(time: &str) -> Result<TithiTime> {
+        match time.trim().to_uppercase().as_str() {
+            "SUNRISE" => Ok(TithiTime::Sunrise),
+            "MIDDAY" => Ok(TithiTime::Midday),
+            "AFTERNOON" => Ok(TithiTime::Afternoon),
+            "EVENING" => Ok(TithiTime::Evening),
+            "MIDNIGHT" => Ok(TithiTime::Midnight),
+            _ => Err(BsCalendarError::rrule_rejected(
+                RRuleRejectReason::V12,
+                format!("Unknown X-TITHITIME: {}", time.trim()),
+            )),
+        }
+    }
+
+    fn tithi_time_to_string(time: TithiTime) -> &'static str {
+        match time {
+            TithiTime::Sunrise => "SUNRISE",
+            TithiTime::Midday => "MIDDAY",
+            TithiTime::Afternoon => "AFTERNOON",
+            TithiTime::Evening => "EVENING",
+            TithiTime::Midnight => "MIDNIGHT",
         }
     }
 

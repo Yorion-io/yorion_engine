@@ -315,8 +315,8 @@ Benchmarks run with `cargo bench` on an **Apple M5, 10-core, 16 GB RAM** (native
 |---|---|---|
 | `bs_to_gregorian` | 76 ns | O(1) index lookup into a 126-entry static array |
 | `gregorian_to_bs` | 56 ns | Same array, reverse lookup |
-| `get_tithi` (override hit) | 187 ns | Hits the 176-entry correction table; skips all astronomy |
-| `get_tithi` (override miss) | 200 ns | Falls through to VSOP87 + ELP-2000/82 |
+| `get_tithi` (override hit) | 187 ns | Hits the correction table; skips all astronomy |
+| `get_tithi` (override miss) | 200 ns | Falls through to the calculation |
 | `get_sunrise` | 153 ns | suncalc only; no planet positions |
 | `get_daily_astro_info` | 9.7 µs | Tithi + sun sign + moon sign + nakshatra + yoga + karana in one pass |
 

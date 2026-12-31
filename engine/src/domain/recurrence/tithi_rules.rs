@@ -3,6 +3,27 @@ use crate::domain::tithi::{Paksha, Tithi};
 use crate::error::{BsCalendarError, Result};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// The moment of a day whose tithi counts for a rule.
+///
+/// Most rites go by sunrise. Some festivals are kept while their tithi runs at
+/// midday, in the afternoon, in the evening after sunset, or at midnight.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TithiTime {
+    #[default]
+    Sunrise,
+    Midday,
+    Afternoon,
+    Evening,
+    /// The middle of the night that follows the day.
+    Midnight,
+}
+
+impl TithiTime {
+    pub fn is_after_dark(self) -> bool {
+        matches!(self, TithiTime::Evening | TithiTime::Midnight)
+    }
+}
+
 /// Tithi recurrence rule for astronomical scheduling
 ///
 /// Schedules events based on lunar days (tithis) rather than solar calendar dates.
@@ -34,10 +55,14 @@ pub struct TithiRecurrenceRule {
     /// Skip occurrences in Adhik (Extra) months
     pub skip_adhik: bool,
 
-    /// Within each yearly cycle, keep only the first qualifying occurrence.
+    /// Within each yearly cycle, keep only the first qualifying occurrence. The
+    /// cycle is the BS year, or runs around the lunar month when the rule names one.
     /// Used for festivals like Bijaya Dashami where BYMONTH=6,7 would otherwise
     /// yield two hits per year — X-TAKE=FIRST keeps only the earliest one.
     pub take_first: bool,
+
+    /// The moment of the day whose tithi counts.
+    pub time: TithiTime,
 }
 
 impl TithiRecurrenceRule {
@@ -53,6 +78,7 @@ impl TithiRecurrenceRule {
             by_lunar_month: None,
             skip_adhik: true,
             take_first: false,
+            time: TithiTime::Sunrise,
         }
     }
 
@@ -68,6 +94,7 @@ impl TithiRecurrenceRule {
             by_lunar_month: None,
             skip_adhik: true,
             take_first: false,
+            time: TithiTime::Sunrise,
         }
     }
 
@@ -83,6 +110,7 @@ impl TithiRecurrenceRule {
             by_lunar_month: None,
             skip_adhik: true,
             take_first: false,
+            time: TithiTime::Sunrise,
         }
     }
 
@@ -121,9 +149,15 @@ impl TithiRecurrenceRule {
         self
     }
 
-    /// Within each BS year, keep only the first qualifying occurrence.
+    /// Within each yearly cycle, keep only the first qualifying occurrence.
     pub fn with_take_first(mut self, take_first: bool) -> Self {
         self.take_first = take_first;
+        self
+    }
+
+    /// Set the moment of the day whose tithi counts.
+    pub fn with_time(mut self, time: TithiTime) -> Self {
+        self.time = time;
         self
     }
 

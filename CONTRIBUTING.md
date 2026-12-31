@@ -34,7 +34,7 @@ cargo bench
 
 `engine/data/bs_calendar_data.json` — Bikram Sambat anchor + month-length table for **BS 1975–2100** (126 years). Generated from the [`opensource-nepal/nepali_datetime`](https://github.com/opensource-nepal/nepali_datetime) reference table; do not edit by hand. Each year's 12 month lengths must sum to the gap between its 1-Baisakh anchor and the next year's anchor — `build.rs` warns and `month_lengths_match_anchor_gaps` (in `tests/property_invariants.rs`) fails if they don't.
 
-`engine/data/tithi_exceptions.csv` — almanac-derived tithi overrides (currently 176 rows, AD 2022-04 → 2027-04, BS 2079–2083). Each row records a date where the engine's astronomical tithi disagrees with the published almanac, forcing the almanac value. Regenerate with:
+`engine/data/tithi_exceptions.csv` — almanac-derived tithi overrides (currently 9 rows, all in BS 2079–2080). Each row records a date where the engine's calculated tithi disagrees with the published almanac, forcing the almanac value. Regenerate with:
 
 ```bash
 cargo run --example gen_tithi_exceptions
@@ -47,12 +47,13 @@ cargo run --example gen_tithi_exceptions
 Tithi/panchanga accuracy is **not** self-extending — it is pinned to the reference almanac files above, which currently stop at BS 2083. **Each year, when the official Nepali patro for a new BS year is published, do the following** so that year's tithis become verified rather than unverified astronomy:
 
 1. **Add the reference almanac.** Drop the new `engine/tests/data/calendar/calendar_20XX.csv` (same column format as the existing files), transcribed from the published almanac.
-2. **Regenerate the overrides.** Run `cargo run --example gen_tithi_exceptions` — it re-diffs the engine's astronomical tithi against every reference CSV and rewrites `tithi_exceptions.csv` with the new corrections.
+2. **Regenerate the overrides.** Run `cargo run --example gen_tithi_exceptions` — it re-diffs the engine's calculated tithi against every reference CSV and rewrites `tithi_exceptions.csv` with the new corrections.
+   Expect few or no rows. The calculation is the official one, so many new rows mean the transcription is wrong.
 3. **Bump the verified-through year.** Update `TITHI_VERIFIED_THROUGH_BS` in `engine/src/core_api.rs` to the new last-covered BS year.
 4. **Update the docs that quote the limit:** the README *Coverage* table, `docs/assumptions.md` §6.3, and `docs/festivals.md` (which lists verified festival dates per year).
 5. **Re-run `cargo test`.** The festival ground-truth and override tests now cover the new year; all must pass.
 
-This is the calendar's only recurring data-maintenance obligation. The BS↔AD conversion table (`bs_calendar_data.json`) already covers through BS 2100 and does **not** need yearly updates.
+This is the calendar's only recurring data-maintenance obligation. Check the month lengths of the new year in `bs_calendar_data.json` at the same time: every year from BS 2084 on is a projection until its official panchanga is out.
 
 ## Building
 

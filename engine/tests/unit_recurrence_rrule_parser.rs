@@ -836,3 +836,48 @@ fn x_take_first_false_not_emitted_in_serialization() {
     let s = RRuleParser::tithi_to_rrule(&rule);
     assert!(!s.contains("X-TAKE"), "X-TAKE must not appear when take_first=false");
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// X-TITHITIME — parser / serializer / roundtrip
+// ═══════════════════════════════════════════════════════════════════════════
+
+const AUNSI: &str = "X-CALENDAR=PANCHANGA;FREQ=MONTHLY;DTSTART=20810101;X-TITHI=AMAVASYA;X-SKIPADHIK=TRUE";
+
+#[test]
+fn x_tithitime_names_a_time_of_day_and_round_trips() {
+    use yorion_engine::domain::recurrence::TithiTime;
+
+    for (name, time) in [
+        ("MIDDAY", TithiTime::Midday),
+        ("AFTERNOON", TithiTime::Afternoon),
+        ("EVENING", TithiTime::Evening),
+        ("MIDNIGHT", TithiTime::Midnight),
+    ] {
+        let rrule = format!("{AUNSI};X-TITHITIME={name}");
+        let rule = RRuleParser::parse_tithi_rrule(&rrule).unwrap();
+        assert_eq!(rule.time, time);
+        assert_eq!(rule.to_rrule(), rrule);
+
+        let lowercase = format!("{AUNSI};X-TITHITIME={}", name.to_lowercase());
+        assert_eq!(RRuleParser::parse_tithi_rrule(&lowercase).unwrap(), rule);
+    }
+}
+
+#[test]
+fn a_rule_goes_by_sunrise_without_x_tithitime() {
+    use yorion_engine::domain::recurrence::TithiTime;
+
+    let rule = RRuleParser::parse_tithi_rrule(AUNSI).unwrap();
+    assert_eq!(rule.time, TithiTime::Sunrise);
+    assert_eq!(rule.to_rrule(), AUNSI);
+    let said_outright = format!("{AUNSI};X-TITHITIME=SUNRISE");
+    assert_eq!(RRuleParser::parse_tithi_rrule(&said_outright).unwrap(), rule);
+}
+
+#[test]
+fn x_tithitime_invalid_value_rejected_v12() {
+    use yorion_engine::error::RRuleRejectReason;
+
+    let err = RRuleParser::parse_tithi_rrule(&format!("{AUNSI};X-TITHITIME=DUSK")).unwrap_err();
+    assert_eq!(err.reject_reason(), Some(RRuleRejectReason::V12));
+}

@@ -1,3 +1,4 @@
+use crate::domain::recurrence::TithiTime;
 use crate::domain::tithi::{Location, Paksha, Tithi};
 use crate::domain::zodiac::{DailyAstroInfo, Karana, Nakshatra, Yoga, ZodiacSign};
 use crate::error::{BsCalendarError, Result};
@@ -7,6 +8,7 @@ use chrono::{DateTime, Datelike, NaiveDate, NaiveTime, Timelike, Utc};
 use suncalc::{get_times, Timestamp};
 
 use crate::ports::TithiOverrideProvider;
+use crate::services::surya_siddhanta;
 
 /// Julian Day of the J2000.0 epoch (2000-01-01 12:00 TT).
 const J2000_JD: f64 = 2_451_545.0;
@@ -29,6 +31,9 @@ const ELONGATION_TOLERANCE_DEG: f64 = 1e-6;
 
 const MAX_ELONGATION_SEARCH_STEPS: usize = 50;
 
+/// The middle of pradosha, the first part of the night, which evening rites go by.
+const EVENING_AFTER_SUNSET: chrono::Duration = chrono::Duration::minutes(72);
+
 /// Normalize an angle in degrees to the range [0, 360).
 fn normalize_degrees(deg: f64) -> f64 {
     deg.rem_euclid(360.0)
@@ -41,6 +46,47 @@ fn signed_degrees(deg: f64) -> f64 {
         wrapped - 360.0
     } else {
         wrapped
+    }
+}
+
+/// Nakshatras and yogas divide the circle into 27 parts of 13°20′.
+const SEGMENT_27_DEG: f64 = 360.0 / 27.0;
+
+fn sign_at(sidereal_longitude: f64) -> ZodiacSign {
+    let index = ((sidereal_longitude / 30.0).floor() as u8 % 12) + 1;
+    ZodiacSign::from_index(index)
+        .unwrap_or_else(|| unreachable!("index is always 1..=12 by modular arithmetic"))
+}
+
+fn nakshatra_at(sidereal_moon: f64) -> Nakshatra {
+    let index = ((sidereal_moon / SEGMENT_27_DEG).floor() as u8 % 27) + 1;
+    Nakshatra::from_index(index)
+        .unwrap_or_else(|| unreachable!("index is always 1..=27 by modular arithmetic"))
+}
+
+fn yoga_at(sidereal_sun: f64, sidereal_moon: f64) -> Yoga {
+    let sum = normalize_degrees(sidereal_sun + sidereal_moon);
+    let index = ((sum / SEGMENT_27_DEG).floor() as u8 % 27) + 1;
+    Yoga::from_index(index)
+        .unwrap_or_else(|| unreachable!("index is always 1..=27 by modular arithmetic"))
+}
+
+/// Where the sun and moon are taken from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LongitudeModel {
+    /// VSOP87 and ELP-2000/82 with the Lahiri ayanamsa.
+    Modern,
+    /// The method of Nepal's official panchanga.
+    SuryaSiddhanta,
+}
+
+impl LongitudeModel {
+    fn for_location(location: &Location) -> Self {
+        if location.follow_nepal_social_calendar {
+            LongitudeModel::SuryaSiddhanta
+        } else {
+            LongitudeModel::Modern
+        }
     }
 }
 
@@ -179,16 +225,72 @@ impl AstronomicalService {
             }
         }
 
+        self.calculated_tithi(date_time, location).map(|tithi| (tithi, false))
+    }
+
+    fn calculated_tithi(&self, date_time: DateTime<Utc>, location: &Location) -> Result<Tithi> {
         let jd = self.get_julian_day(date_time);
-        let (sun_long, moon_long) = self.calculate_longitudes_from_jd(jd);
-        let diff = normalize_degrees(moon_long - sun_long);
+        let diff = self.elongation(jd, LongitudeModel::for_location(location));
 
         let tithi_index = (diff / 12.0).floor() as u8 + 1;
 
         if tithi_index <= 15 {
-            Tithi::from_paksha_day(Paksha::Shukla, tithi_index).map(|t| (t, false))
+            Tithi::from_paksha_day(Paksha::Shukla, tithi_index)
         } else {
-            Tithi::from_paksha_day(Paksha::Krishna, tithi_index - 15).map(|t| (t, false))
+            Tithi::from_paksha_day(Paksha::Krishna, tithi_index - 15)
+        }
+    }
+
+    /// The instant on `date` that `time` stands for.
+    pub fn instant_of(
+        &self,
+        date: NaiveDate,
+        time: TithiTime,
+        location: &Location,
+    ) -> Result<DateTime<Utc>> {
+        let offset = chrono::FixedOffset::east_opt(location.timezone_offset_mins * 60)
+            .expect("timezone_offset_mins is within ±24h");
+        let in_utc = |day: NaiveDate, local: NaiveTime| {
+            day.and_time(local)
+                .and_local_timezone(offset)
+                .single()
+                .expect("a fixed offset has no ambiguous times")
+                .with_timezone(&Utc)
+        };
+
+        let sunrise = in_utc(date, self.get_sunrise(date, location)?);
+        if time == TithiTime::Sunrise {
+            return Ok(sunrise);
+        }
+        let sunset = in_utc(date, self.get_sunset(date, location)?);
+        let daylight = sunset - sunrise;
+        Ok(match time {
+            TithiTime::Sunrise => sunrise,
+            TithiTime::Midday => sunrise + daylight / 2,
+            TithiTime::Afternoon => sunrise + daylight * 7 / 10,
+            TithiTime::Evening => sunset + EVENING_AFTER_SUNSET,
+            TithiTime::Midnight => {
+                let tomorrow = date + chrono::Duration::days(1);
+                let next_sunrise = in_utc(tomorrow, self.get_sunrise(tomorrow, location)?);
+                sunset + (next_sunrise - sunset) / 2
+            }
+        })
+    }
+
+    /// The tithi that counts for `date` when it is read at `time`.
+    ///
+    /// The corrections are of the sunrise tithi, so another time does not take
+    /// them.
+    pub fn tithi_of_day_at(
+        &self,
+        date: NaiveDate,
+        time: TithiTime,
+        location: &Location,
+    ) -> Result<Tithi> {
+        let instant = self.instant_of(date, time, location)?;
+        match time {
+            TithiTime::Sunrise => self.calculate_tithi_with_location(instant, location),
+            _ => self.calculated_tithi(instant, location),
         }
     }
 
@@ -220,15 +322,16 @@ impl AstronomicalService {
             self.calculate_tithi_full_with_location(date_time, location)?;
 
         let jd = self.get_julian_day(date_time);
-        let (sun_long, moon_long) = self.calculate_longitudes_from_jd(jd);
-        let elongation = normalize_degrees(moon_long - sun_long);
+        let (sun, moon) =
+            self.sidereal_longitudes(jd, LongitudeModel::for_location(location));
+        let elongation = normalize_degrees(moon - sun);
 
         Ok(DailyAstroInfo {
             tithi,
-            sun_sign: self.get_sun_zodiac_sign_from_long(sun_long, jd),
-            moon_sign: self.get_moon_zodiac_sign_from_long(moon_long, jd),
-            nakshatra: self.get_nakshatra_from_long(moon_long, jd),
-            yoga: self.get_yoga_from_longs(sun_long, moon_long, jd),
+            sun_sign: sign_at(sun),
+            moon_sign: sign_at(moon),
+            nakshatra: nakshatra_at(moon),
+            yoga: yoga_at(sun, moon),
             karana: self.get_karana_from_elongation(elongation),
             is_overridden,
         })
@@ -255,9 +358,22 @@ impl AstronomicalService {
     }
 
     /// Moon-sun elongation in degrees, in [0, 360): zero at the new moon.
-    fn elongation(&self, jd: f64) -> f64 {
-        let (sun_long, moon_long) = self.calculate_longitudes_from_jd(jd);
-        normalize_degrees(moon_long - sun_long)
+    fn elongation(&self, jd: f64, model: LongitudeModel) -> f64 {
+        let (sun, moon) = self.sidereal_longitudes(jd, model);
+        normalize_degrees(moon - sun)
+    }
+
+    fn sidereal_longitudes(&self, jd: f64, model: LongitudeModel) -> (f64, f64) {
+        match model {
+            LongitudeModel::SuryaSiddhanta => surya_siddhanta::sidereal_longitudes(jd),
+            LongitudeModel::Modern => {
+                let (sun, moon) = self.calculate_longitudes_from_jd(jd);
+                (
+                    self.get_sidereal_longitude(sun, jd),
+                    self.get_sidereal_longitude(moon, jd),
+                )
+            }
+        }
     }
 
     /// Move `jd` onto the instant the elongation equals `target` degrees.
@@ -265,9 +381,14 @@ impl AstronomicalService {
     /// `jd` must start within half a turn of that instant. The true elongation
     /// rate stays within a fifth of the mean, so each step leaves at most a
     /// fifth of the previous error.
-    fn refine_elongation_crossing(&self, mut jd: f64, target: f64) -> Result<f64> {
+    fn refine_elongation_crossing(
+        &self,
+        mut jd: f64,
+        target: f64,
+        model: LongitudeModel,
+    ) -> Result<f64> {
         for _ in 0..MAX_ELONGATION_SEARCH_STEPS {
-            let remaining = signed_degrees(target - self.elongation(jd));
+            let remaining = signed_degrees(target - self.elongation(jd, model));
             if remaining.abs() < ELONGATION_TOLERANCE_DEG {
                 return Ok(jd);
             }
@@ -280,22 +401,30 @@ impl AstronomicalService {
 
     /// Find the JD of the first Amavasya (new moon) at or after `jd`.
     pub fn find_next_amavasya(&self, jd: f64) -> Result<f64> {
-        let elongation = self.elongation(jd);
+        self.next_amavasya(jd, LongitudeModel::Modern)
+    }
+
+    fn next_amavasya(&self, jd: f64, model: LongitudeModel) -> Result<f64> {
+        let elongation = self.elongation(jd, model);
         if signed_degrees(elongation).abs() < ELONGATION_TOLERANCE_DEG {
             return Ok(jd);
         }
         let days_ahead = (360.0 - elongation) / MEAN_ELONGATION_RATE;
-        self.refine_elongation_crossing(jd + days_ahead, 0.0)
+        self.refine_elongation_crossing(jd + days_ahead, 0.0, model)
     }
 
     /// Find the JD of the last Amavasya (new moon) at or before `jd`.
     pub fn find_prev_amavasya(&self, jd: f64) -> Result<f64> {
-        let elongation = self.elongation(jd);
+        self.prev_amavasya(jd, LongitudeModel::Modern)
+    }
+
+    fn prev_amavasya(&self, jd: f64, model: LongitudeModel) -> Result<f64> {
+        let elongation = self.elongation(jd, model);
         if signed_degrees(elongation).abs() < ELONGATION_TOLERANCE_DEG {
             return Ok(jd);
         }
         let days_back = elongation / MEAN_ELONGATION_RATE;
-        self.refine_elongation_crossing(jd - days_back, 0.0)
+        self.refine_elongation_crossing(jd - days_back, 0.0, model)
     }
 
     /// Find the UTC instant at which the tithi active at `from` ends — i.e.
@@ -305,21 +434,44 @@ impl AstronomicalService {
     /// boundary of the current tithi. The start of the current tithi is the
     /// end of the previous one.
     pub fn find_tithi_end(&self, from: DateTime<Utc>) -> Result<DateTime<Utc>> {
+        self.tithi_end(from, LongitudeModel::Modern)
+    }
+
+    /// [`find_tithi_end`](Self::find_tithi_end) as the calendar of `location` has it.
+    pub fn find_tithi_end_at_location(
+        &self,
+        from: DateTime<Utc>,
+        location: &Location,
+    ) -> Result<DateTime<Utc>> {
+        self.tithi_end(from, LongitudeModel::for_location(location))
+    }
+
+    fn tithi_end(&self, from: DateTime<Utc>, model: LongitudeModel) -> Result<DateTime<Utc>> {
         let start_jd = self.get_julian_day(from);
-        let start_elongation = self.elongation(start_jd);
+        let start_elongation = self.elongation(start_jd, model);
         // Next 12° boundary strictly ahead of the current elongation.
         let boundary = ((start_elongation / 12.0).floor() + 1.0) * 12.0;
         let days_ahead = (boundary - start_elongation) / MEAN_ELONGATION_RATE;
 
-        jd_to_datetime(self.refine_elongation_crossing(start_jd + days_ahead, boundary)?)
+        jd_to_datetime(self.refine_elongation_crossing(start_jd + days_ahead, boundary, model)?)
     }
 
     /// The lunation (new moon to new moon) that contains `jd`.
     pub fn lunation_containing(&self, jd: f64) -> Result<Lunation> {
-        let start_jd = self.find_prev_amavasya(jd)?;
-        let end_jd = self.find_next_amavasya(start_jd + 1.0)?;
-        let start_sign = self.get_sun_zodiac_sign(start_jd);
-        let end_sign = self.get_sun_zodiac_sign(end_jd);
+        self.lunation(jd, LongitudeModel::Modern)
+    }
+
+    /// [`lunation_containing`](Self::lunation_containing) as the calendar of
+    /// `location` has it.
+    pub fn lunation_at_location(&self, jd: f64, location: &Location) -> Result<Lunation> {
+        self.lunation(jd, LongitudeModel::for_location(location))
+    }
+
+    fn lunation(&self, jd: f64, model: LongitudeModel) -> Result<Lunation> {
+        let start_jd = self.prev_amavasya(jd, model)?;
+        let end_jd = self.next_amavasya(start_jd + 1.0, model)?;
+        let start_sign = sign_at(self.sidereal_longitudes(start_jd, model).0);
+        let end_sign = sign_at(self.sidereal_longitudes(end_jd, model).0);
 
         Ok(Lunation {
             start_jd,
@@ -357,10 +509,7 @@ impl AstronomicalService {
     /// Helper: Get Sun Sign from a tropical longitude already computed for `jd`
     /// (avoids recalculating the ephemeris; `jd` is still needed for the ayanamsa).
     pub fn get_sun_zodiac_sign_from_long(&self, sun_long: f64, jd: f64) -> ZodiacSign {
-        let sidereal_long = self.get_sidereal_longitude(sun_long, jd);
-        let index = ((sidereal_long / 30.0).floor() as u8 % 12) + 1;
-        ZodiacSign::from_index(index)
-            .unwrap_or_else(|| unreachable!("index is always 1..=12 by modular arithmetic"))
+        sign_at(self.get_sidereal_longitude(sun_long, jd))
     }
 
     /// Get the zodiac sign the moon is currently in (Nirayana/Sidereal)
@@ -371,10 +520,7 @@ impl AstronomicalService {
 
     /// Helper: Get Moon Sign from a tropical longitude already computed for `jd`.
     pub fn get_moon_zodiac_sign_from_long(&self, moon_long: f64, jd: f64) -> ZodiacSign {
-        let sidereal_long = self.get_sidereal_longitude(moon_long, jd);
-        let index = ((sidereal_long / 30.0).floor() as u8 % 12) + 1;
-        ZodiacSign::from_index(index)
-            .unwrap_or_else(|| unreachable!("index is always 1..=12 by modular arithmetic"))
+        sign_at(self.get_sidereal_longitude(moon_long, jd))
     }
 
     /// Get the Nakshatra for a given JD based on Moon's longitude
@@ -385,11 +531,7 @@ impl AstronomicalService {
 
     /// Helper: Get Nakshatra from a tropical longitude already computed for `jd`.
     pub fn get_nakshatra_from_long(&self, moon_long: f64, jd: f64) -> Nakshatra {
-        let sidereal_long = self.get_sidereal_longitude(moon_long, jd);
-        // 27 Nakshatras, each 13°20' (360/27 degrees)
-        let index = ((sidereal_long / (360.0 / 27.0)).floor() as u8 % 27) + 1;
-        Nakshatra::from_index(index)
-            .unwrap_or_else(|| unreachable!("index is always 1..=27 by modular arithmetic"))
+        nakshatra_at(self.get_sidereal_longitude(moon_long, jd))
     }
 
     /// Get the Yoga for a given JD.
@@ -403,12 +545,10 @@ impl AstronomicalService {
     /// Yoga is the sum of the sidereal longitudes of sun and moon, divided
     /// into 27 segments of 13°20′ each.
     pub fn get_yoga_from_longs(&self, sun_long: f64, moon_long: f64, jd: f64) -> Yoga {
-        let sum = normalize_degrees(
-            self.get_sidereal_longitude(sun_long, jd) + self.get_sidereal_longitude(moon_long, jd),
-        );
-        let index = ((sum / (360.0 / 27.0)).floor() as u8 % 27) + 1;
-        Yoga::from_index(index)
-            .unwrap_or_else(|| unreachable!("index is always 1..=27 by modular arithmetic"))
+        yoga_at(
+            self.get_sidereal_longitude(sun_long, jd),
+            self.get_sidereal_longitude(moon_long, jd),
+        )
     }
 
     /// Get the Karana for a given JD.

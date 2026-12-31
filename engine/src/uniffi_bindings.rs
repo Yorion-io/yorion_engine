@@ -932,6 +932,7 @@ impl CalendarEngine {
             by_lunar_month,
             skip_adhik: rule.skip_adhik,
             take_first: rule.take_first,
+            time: Default::default(),
         };
 
         let results = self.core.generate_tithi_instances(
